@@ -1,0 +1,14 @@
+# External Bazel module following anthropics/rattle/rattle/tests/outside
+# Point `path` at your local bootstrapped checkout of anthropics/rattle/rattle
+# (created by ./scripts/bootstrap-rattle.sh -> ../_toolchains/rattle/rattle).
+
+module(
+    name = "rattle_vcdiff",
+    version = "0.1.0",
+)
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../_toolchains/rattle/rattle",
+)

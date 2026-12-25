@@ -1,0 +1,2 @@
+// Standalone x86-64 Linux CLI entrypoint for differential oracle testing & benchmarks.
+fn main() {}

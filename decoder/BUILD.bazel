@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "decoder",
+    deps = [
+        "@rattle//library/core",
+        "//integers",
+        "//format",
+        "//addresses",
+        "//instructions",
+    ],
+    visibility = ["//visibility:public"],
+)

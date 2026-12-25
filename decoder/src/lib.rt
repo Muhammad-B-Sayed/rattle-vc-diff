@@ -1,0 +1,2 @@
+// Phase 7 & 8: Scalar and SIMD-optimized VCDIFF decoders proving the same
+// top-level theorem against `format` (see PROOF_SCOPE.md).

@@ -1,0 +1,3 @@
+# Inherit user options from the local bootstrapped Rattle checkout.
+try-import %workspace%/../_toolchains/rattle/rattle/user.bazelrc
+build --jobs=4

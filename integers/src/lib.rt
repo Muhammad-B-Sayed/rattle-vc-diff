@@ -1,0 +1,19 @@
+// Phase 1: RFC 3284 Section 2 bounded base-128 big-endian varint reader.
+// Read $RATTLE_ROOT/skills/rattle/SKILL.md and skills/antt/SKILL.md before adding
+// `#![total]`, `requires`, and `ensures` contracts.
+
+pub enum VarintError {
+    Truncated,
+    Overflow,
+}
+
+pub struct VarintResult {
+    pub value: u32,
+    pub next_offset: usize,
+}
+
+pub fn decode_varint(buf: &[u8], offset: usize) -> Result<VarintResult, VarintError> {
+    // Phase 1 implementation target (see PORTING.md & SPEC.md)
+    let _ = (buf, offset);
+    Err(VarintError::Truncated)
+}

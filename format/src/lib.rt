@@ -1,0 +1,16 @@
+// Phase 2: Compact RFC 3284 v0 reference decoder (`twin` specification).
+// Mirrors Anthropic's `rattle/examples/zlib/format/` pattern: optimize for clarity
+// and direct correspondence to RFC 3284, not speed.
+
+pub enum DecodeError {
+    InvalidMagic,
+    UnsupportedVersion,
+    UnsupportedFeature,
+    Truncated,
+    IntegerOverflow,
+    InvalidWindowBounds,
+    InvalidAddress,
+    CrossSegmentCopy,
+    OutputTooSmall,
+    SizeMismatch,
+}

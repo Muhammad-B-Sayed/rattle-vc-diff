@@ -1,0 +1,11 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "addresses",
+    deps = [
+        "@rattle//library/core",
+        "//integers",
+        "//format",
+    ],
+    visibility = ["//visibility:public"],
+)
