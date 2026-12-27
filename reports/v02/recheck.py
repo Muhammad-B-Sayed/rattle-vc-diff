@@ -39,7 +39,7 @@ def unpack(archive, folder):
     return sorted(folder.iterdir())
 
 
-def check(base):
+def check(base, *, progress=False):
     data = base / "evidence"
     checks = base / "checks"
     pins = {name: sha for sha, name in (line.split() for line in (base / "builds.sha256").read_text().splitlines())}
@@ -68,7 +68,7 @@ def check(base):
                             and all(row[arch] == "pass" for arch in pins), f"Wrong output for {key}")
         require(seen == {(case, fmt) for case in cases for fmt in ("plain", "checked", "xdelta")},
                 "The expected file suite includes 28 cases and three encodings")
-        check_logs(checks, pins)
+        check_logs(checks, pins, progress)
         print(f"Verified {len(seen)} file checks per executable")
     for program, sha in pins.items():
         report = json.loads((checks / f"hold-{program}.json").read_text())
@@ -81,6 +81,9 @@ def check(base):
                 f"Public fixture mismatch for {program}")
         require(sum(x["form"] == "native" and x["observed"] == "decode" for x in public) == 106,
                 f"Unexpected accepted original count for {program}")
+    if progress:
+        check_progress(base, pins["scalar"])
+        return
     with tempfile.TemporaryDirectory() as scratch:
         work = Path(scratch)
         cli = unpack(data / "cli.tar.gz", work / "cli")
@@ -102,12 +105,34 @@ def check(base):
     check_short(data / "short", pins)
 
 
-def check_logs(checks, pins):
+def check_logs(checks, pins, progress):
     """Check recorded counts. Replaying the full tests still requires the binaries."""
     proof = (checks / "proof-and-cli.txt").read_text().splitlines()
     for line in ("Passed 58 checksummed file and error-order checks",
                  "Passed 11488 single-bit changes ", "788 file checks passed"):
         require(sum(x.startswith(line) for x in proof) == len(pins), f"Missing test result: {line}")
+    if progress:
+        files = (checks / "files.txt").read_text().splitlines()
+        for name in pins:
+            require(f"{name} passed 33 block, pipeline and error checks on up to 3 CPUs" in files,
+                    f"Missing block tests for {name}")
+        for expected in ("Passed 19 dense window checks", "Passed 62 file boundary checks",
+                         "65 GiB: preserved previous file when one byte short, verified 69,793,218,560 streamed bytes."):
+            require(sum(x.startswith(expected) for x in files) == len(pins), f"Missing checks: {expected}")
+        mutants = (checks / "mutations.txt").read_text().splitlines()
+        require(sum(x.startswith("rejected ") for x in mutants) == 16 and
+                any(x.startswith("rejected stripes error: .history_span.") for x in mutants),
+                "Unexpected R3 mutation results")
+    else:
+        check_r2_logs(checks, pins)
+    random = (checks / "random.txt").read_text()
+    require(random.count("12288 candidate checks passed") == random.count("256 distinct random opcodes") == 8,
+            "Incomplete random checks")
+    require("Passed 28500 checks on 3 executables." in (checks / "package.txt").read_text(),
+            "Missing extracted archive checks")
+
+
+def check_r2_logs(checks, pins):
     mutations = (checks / "mutation-results.txt").read_text().splitlines()
     require(sum(x.startswith("rejected ") for x in mutations) == 15, "Incomplete mutation log")
     large = (checks / "large.txt").read_text().splitlines()
@@ -117,11 +142,6 @@ def check_logs(checks, pins):
                 f"{name} passed 12 read-ahead and fallback checks" in ahead, f"Missing {name} results")
     require(sum(x.endswith("verified 69,793,218,560 streamed bytes.") for x in large) == len(pins),
             "Missing 65 GiB test")
-    random = (checks / "random.txt").read_text()
-    require(random.count("12288 candidate checks passed") == random.count("256 distinct random opcodes") == 8,
-            "Incomplete random checks")
-    require("Passed 28500 checks on 3 executables." in (checks / "package.txt").read_text(),
-            "Missing extracted archive checks")
 
 
 def check_tables(base, path, cases):
@@ -202,6 +222,56 @@ def check_tables(base, path, cases):
     print("Verified R2 win counts, release timings, memory and library tables")
 
 
+def check_progress(base, sha):
+    """Check the frozen file runs before assembling a cross-patch summary."""
+    from matrix.common import inventory
+    from statistics import geometric_mean
+    data = base / "evidence"
+    groups = {}
+    machine = {}
+    for directory in sorted(data.iterdir()):
+        if not (directory / "runs.jsonl.gz").is_file():
+            continue
+        subprocess.run([sys.executable, "-B", ROOT / "benchmarks/progress/run.py",
+                        "--check", directory, "--sha256", sha], check=True, stdout=subprocess.DEVNULL)
+        meta = json.loads((directory / "manifest.json").read_text())
+        host = meta["host"]
+        identity = [meta[x] for x in ("model", "kernel", "cpus", "single", "policy", "timer")]
+        require(machine.setdefault(host, identity) == identity, "Changed host settings")
+        require(meta["rounds"] == 4 and set(meta["pages"]) == {"off", "allowed"}
+                and set(meta["affinity"]) == {"single", "normal"}, "Incomplete paired series")
+        with (directory / "summary.csv").open() as f:
+            for row in csv.DictReader(f):
+                key = host, row["storage"], row["pages"], row["affinity"], row["program"]
+                group = groups.setdefault(key, {})
+                require(row["case"] not in group, "Duplicate case across paired series")
+                group[row["case"]] = float(row["ratio_to_candidate"])
+    require(groups, "No paired data")
+    known = set(inventory())
+    small = {case for case in known if case.startswith("inputs/")}
+    medium = {"pairs/" + n for n in ("curl", "postgresql", "ffmpeg", "tensorflow", "go")}
+    report = io.StringIO()
+    writer = csv.writer(report, lineterminator="\n")
+    writer.writerow(["host", "storage", "pages", "affinity", "baseline", "suite",
+                     "cases", "wins", "speed_ratio"])
+    for key, times in sorted(groups.items()):
+        host, storage, _, _, rival = key
+        if rival == "candidate":
+            continue
+        expected = small
+        if storage == "tmpfs" and "8945HS" in machine[host][0]:
+            expected = small | medium if base.name == "r3" else known
+        require(times.keys() == expected, f"Incomplete paired results for {key}")
+        for label, suite in (("small", small), ("releases", expected - small), ("all", expected)):
+            if not suite:
+                continue
+            ratios = [times[name] for name in sorted(suite)]
+            writer.writerow([*key, label, len(ratios), sum(x > 1 for x in ratios),
+                             f"{geometric_mean(ratios):.5f}"])
+    require(report.getvalue() == (base / "scores.csv").read_text(), "Paired scores differ")
+    print(f"Verified paired results on {len(machine)} host(s)")
+
+
 def check_library(work):
     groups = unpack(DATA / "library.tar.gz", work / "lib")
     combined = io.StringIO()
@@ -246,3 +316,5 @@ if __name__ == "__main__":
     for name, folder in (("R1", HERE), ("R2", HERE / "r2")):
         print(name)
         check(folder)
+    print("R3")
+    check(HERE / "r3", progress=True)

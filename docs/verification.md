@@ -136,3 +136,7 @@ tar -xzf build/release/rattle-vc-diff-0.1.0-linux-x86_64.tar.gz -C build/release
 python3 scripts/check-release.py build/release/rattle-vc-diff-0.1.0-linux-x86_64/bin --avx512
 python3 scripts/check-random.py --seed 987124953 --cases 4096
 ```
+
+## Linux 0.2 development build 3
+
+The [R3 report](../reports/v02/r3/README.md) and [repeat instructions](../reports/v02/r3/reproduce.md) cover the Linux candidate. The [block tests](../scripts/check-blocks.py) force reads that cross an output buffer boundary, including overlapping copies. They also fill both deferred queues, reuse a write-only destination and force a file size error while a writer and reader are working together. A timeout, a wrong exit code or different bytes fail the test. The proof and the file tests have [different scopes](../PROOF_SCOPE.md).

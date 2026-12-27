@@ -11,6 +11,8 @@ use std::os::fd::AsRawFd;
 use std::os::linux;
 use std::os::unix::fs::{FileExt, MetadataExt};
 use std::thread;
+use std::sync::{Barrier, Mutex};
+use core::sync::atomic::{AtomicBool, Ordering};
 
 const BLOCK: usize = 65_536;
 const VECTORS: usize = 128;
@@ -49,6 +51,11 @@ fn transfer(src: &File, out: &mut File, mut pos: usize, mut left: usize, buf: &m
     while left != 0 {
         let done = linux::copy_file_range(src.as_raw_fd().cast_unsigned(), Some(&mut offset),
             out.as_raw_fd().cast_unsigned(), None, left, 0);
+        // A cross-filesystem copy may still work via sendfile. Use the
+        // explicit offset so the source cursor never affects another read.
+        let done = if done == -18 && left >= BLOCK {
+            linux::sendfile(out.as_raw_fd().cast_unsigned(), src.as_raw_fd().cast_unsigned(), Some(&mut offset), left)
+        } else { done };
         if done == -4 {
             continue;
         }
@@ -378,7 +385,7 @@ fn populate(src: &File, w: &Window<'_>, parts: &[Part<'_>], buf: &mut [u8],
                     let addr = a.checked_add(skip).ok_or(Error::from(ErrorKind::InvalidData))?;
                     let pos = w.offset.checked_add(addr).ok_or(Error::from(ErrorKind::InvalidData))?;
                     let mut stop = next;
-                    if sink.is_some() && first >= target_end && n >= 512 && addr <= w.length {
+                    if first >= target_end && n >= 512 && addr <= w.length {
                         stop = first.saturating_add(READ_AHEAD.min(w.length - addr)).min(buf.len()).max(next);
                         target_end = stop;
                         source_end = addr.checked_add(stop - first).ok_or(Error::from(ErrorKind::InvalidData))?;
@@ -437,6 +444,67 @@ fn positioned(src: &File, out: &File, windows: &[Window<'_>], mut pos: usize) ->
         pos = pos.checked_add(w.size).ok_or(Error::from(ErrorKind::InvalidData))?;
     }
     Ok(())
+}
+
+// Leave long, mostly unchanged runs to the writer. Preparing sparse
+// history for a window dominated by repeats would cost another full buffer.
+fn direct_window(w: &Window<'_>) -> bool {
+    if w.parts.len() > 256 { return false; }
+    match classify(w) {
+        Strategy::History => false,
+        _ => true,
+    }
+}
+
+// The reader and writer alternate between two buffers. A failed participant
+// must keep arriving until its partner has left the last round.
+#[unconfined]
+fn pipeline(src: &File, out: &mut File, windows: &[Window<'_>]) -> io::Result<bool> {
+    let mut largest = 0usize;
+    for w in windows { largest = largest.max(w.size); }
+    let slots = [Mutex::new(scratch_buffer(largest)), Mutex::new(scratch_buffer(largest))];
+    let lane = Barrier::new(2);
+    let broken = AtomicBool::new(false);
+    thread::scope(|scope| -> io::Result<bool> {
+        let Ok(child) = thread::Builder::new().spawn_scoped(scope, || {
+            let mut pick = 0usize;
+            let mut direct = Vec::new();
+            for w in windows {
+                lane.wait();
+                if !broken.load(Ordering::Acquire) {
+                    if direct_window(w) {
+                        if sparse(src, out, w, &mut direct, false, true).is_err() {
+                            broken.store(true, Ordering::Release);
+                        }
+                    } else {
+                        let bytes = slots[pick % 2].lock();
+                        if w.size > bytes.len() || out.write_all(&bytes[..w.size]).is_err() {
+                            broken.store(true, Ordering::Release);
+                        }
+                    }
+                }
+                pick ^= 1;
+            }
+        }) else { return Ok(false); };
+        let mut pick = 0usize;
+        let mut frontier = 0usize;
+        for w in windows {
+            if !broken.load(Ordering::Acquire) {
+                frontier = advise_window(src, w.offset, w.length, w.size, frontier);
+                if !direct_window(w) {
+                    let mut bytes = slots[pick % 2].lock();
+                    if w.size > bytes.len() || populate(src, w, w.parts.as_slice(), &mut bytes[..w.size], None).is_err() {
+                        broken.store(true, Ordering::Release);
+                    }
+                }
+            }
+            pick ^= 1;
+            lane.wait();
+        }
+        child.join();
+        if broken.load(Ordering::Acquire) { return Err(Error::from(ErrorKind::Other)); }
+        Ok(true)
+    })
 }
 
 #[unconfined]
@@ -592,7 +660,11 @@ fn stream(src: &File, patch: &[u8], output: &OsStr, limit: usize,
         out.set_len(0)?;
         if plan::small_update(source_len, patch.len()) && buffered(&windows) {
             if let Ok(cpus) = thread::available_parallelism() && cpus.get() >= 2 {
-                distribute(src, &out, &windows, 0, cpus.get() >= 4)?;
+                if cpus.get() >= 4 {
+                    distribute(src, &out, &windows, 0, true)?;
+                } else if !pipeline(src, &mut out, &windows)? {
+                    positioned(src, &out, &windows, 0)?;
+                }
             } else {
                 positioned(src, &out, &windows, 0)?;
             }
@@ -688,6 +760,21 @@ pub fn scratch_buffer(size: usize) -> Vec<u8>
     } else {
         Vec::zeroed(size)
     }
+}
+
+// Reserve once. A small prefix tells us whether preparing the rest is
+// expensive. On ordinary pages, keep only the requested block. A faulty
+// estimate changes the choice of workspace, never the bytes to decode.
+#[unconfined]
+pub fn probe_buffer(size: usize, preferred: usize) -> (Vec<u8>, bool) {
+    let mut buf = reserved(size);
+    let prefix = size.min(128 * 1024);
+    let before = faults();
+    buf.extend_with_copies(0u8, prefix);
+    let compact = faults().saturating_sub(before) >= 16;
+    let len = if compact { preferred.max(prefix).min(size) } else { size };
+    buf.extend_with_copies(0u8, len.saturating_sub(prefix));
+    (buf, compact)
 }
 
 // A header is only a hint. Keep small operations serial and avoid eagerly

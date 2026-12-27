@@ -95,12 +95,22 @@ struct Input<'a> {
     file: &'a fs::File,
     patch: Option<&'a fs::File>,
     spans: &'a [(usize, usize)],
+    compact: bool,
 }
 
 #[unconfined]
 fn write_group(input: Input<'_>, first: usize, cache: Option<(&[u8], usize)>,
                jobs: &[Job<'_>], out: Option<&fs::File>, mut pos: usize, buf: &mut [u8]) -> io::Result<()> {
-    let mut queue = if cache.is_none() { Some(crate::scatter::queue_buffer()) } else { None };
+    let mut queue = if cache.is_none() { Some(crate::scatter::queue_buffer(input.compact)) } else { None };
+    if input.compact {
+        let Some(dest) = out else { return Err(invalid()); };
+        let Some(ref mut q) = queue else { return Err(invalid()); };
+        for job in jobs {
+            crate::scatter::compact(input.file, dest, pos, job, q, buf)?;
+            pos = pos.checked_add(job.size).ok_or(invalid())?;
+        }
+        return Ok(());
+    }
     let mut needed: usize = 0;
     if input.patch.is_some() {
         let last = first.checked_add(jobs.len()).ok_or(invalid())?;
@@ -177,7 +187,7 @@ const CACHE_LIMIT: usize = crate::scatter::LIMIT;
 // Reuse a whole dictionary across neighboring windows with many short
 // operations. Sparse updates need only a queue and one target per worker.
 #[unconfined]
-fn batches(input: Input<'_>, mut jobs: &[Job<'_>], size: usize, out: Option<&fs::File>, workers: usize)
+fn batches(mut input: Input<'_>, mut jobs: &[Job<'_>], size: usize, out: Option<&fs::File>, workers: usize)
     -> io::Result<()> {
     let mut start: usize = 0;
     let mut end: usize = 0;
@@ -187,10 +197,31 @@ fn batches(input: Input<'_>, mut jobs: &[Job<'_>], size: usize, out: Option<&fs:
     for j in jobs {
         if j.cost > (j.size / 128).saturating_mul(3) { heavy = heavy.saturating_add(1); }
     }
+    let cap = largest(jobs).saturating_mul(workers);
     let before = files::faults();
-    let mut scratch = files::scratch_buffer(largest(jobs).saturating_mul(workers));
+    let mut scratch = if input.compact {
+        let mut total = 0usize;
+        let mut encoded = 0usize;
+        for j in jobs {
+            total = total.saturating_add(j.size);
+            encoded = encoded.saturating_add(j.delta.len());
+        }
+        let compact = if encoded > total / 2 { MIB / 4 } else { 2 * MIB };
+        let (mut buf, use_blocks) = files::probe_buffer(cap, compact);
+        if use_blocks {
+            let count = if total >= 16 * MIB && let Ok(cpus) = thread::available_parallelism() {
+                cpus.get().min(2)
+            } else { 1 };
+            return dispatch(input, 0, None, jobs, out, 0, count, &mut buf);
+        }
+        input.compact = false;
+        buf
+    } else {
+        files::scratch_buffer(cap)
+    };
     let small = scratch.len() < 2 * MIB || files::faults().saturating_sub(before) >= 256;
-    let dense = heavy >= jobs.len() / 2 && jobs.len() >= 4;
+    let dense = (heavy >= jobs.len() / 2 && jobs.len() >= 4)
+        || (!small && size <= 256 * MIB && workers == 1);
     if (small && size <= 64 * MIB) || (!dense && (small || size > CACHE_LIMIT)) {
         return dispatch(input, 0, None, jobs, out, 0, workers, &mut scratch);
     }
@@ -218,9 +249,16 @@ fn batches(input: Input<'_>, mut jobs: &[Job<'_>], size: usize, out: Option<&fs:
 // This branch owns a newly created path. No pre-existing file or pipe
 // is opened for writing here. dispatch joins every worker before returning.
 #[unconfined]
-fn fresh(input: Input<'_>, jobs: &[Job<'_>], size: usize, output: &OsStr, workers: usize)
+fn fresh(mut input: Input<'_>, jobs: &[Job<'_>], size: usize, output: &OsStr, workers: usize)
     -> io::Result<Option<Outcome>> {
-    let Ok(out) = fs::OpenOptions::new().write(true).create_new(true).open(output) else {
+    // Existing destinations, pipes and checked windows use the original
+    // full-window path. Only a new regular file can supply prior blocks.
+    input.compact = workers == 1 && size <= crate::scatter::COMPACT_LIMIT
+        && input.patch.is_none() && largest(jobs) >= 2 * MIB;
+    for job in jobs {
+        if job.checked { input.compact = false; break; }
+    }
+    let Ok(out) = fs::OpenOptions::new().read(input.compact).write(true).create_new(true).open(output) else {
         return Ok(None);
     };
     match batches(input, jobs, size, Some(&out), workers) {
@@ -276,7 +314,7 @@ pub fn apply(input: &mut fs::File, patch: &[u8], declared: usize, output: &OsStr
             return Ok(Outcome::Skip);
         }
     }
-    let source = Input { file: input, patch: None, spans: &[] };
+    let source = Input { file: input, patch: None, spans: &[], compact: false };
     if let Some(done) = fresh(source, slice, size, output, workers)? {
         return Ok(done);
     }
@@ -342,7 +380,7 @@ pub fn streamed(input: &fs::File, patch: &fs::File, length: usize, limit: usize,
     if declared > limit || declared < 2 * MIB || size < declared / 2 || list.len() < 2 {
         return Ok(false);
     }
-    let source = Input { file: input, patch: Some(patch), spans: spans.as_slice() };
+    let source = Input { file: input, patch: Some(patch), spans: spans.as_slice(), compact: false };
     let count = writers(declared, cost, list.len());
     match fresh(source, list.as_slice(), size, output, count)? {
         Some(Outcome::Written) => Ok(true),
@@ -354,6 +392,7 @@ pub fn streamed(input: &fs::File, patch: &fs::File, length: usize, limit: usize,
 fn writers(declared: usize, cost: usize, count: usize) -> usize {
     let Ok(cpus) = thread::available_parallelism() else { return 1; };
     if declared <= 64 * MIB { return 1; }
-    let ceiling = if cost > (declared / 128).saturating_mul(3) { 4 } else { 2 };
+    let ceiling = if cost > (declared / 128).saturating_mul(3) { 4 }
+                  else if declared <= 320 * MIB { 3 } else { 2 };
     cpus.get().min(ceiling).min(count).max(1)
 }

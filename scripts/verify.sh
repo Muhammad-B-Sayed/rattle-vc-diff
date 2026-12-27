@@ -45,6 +45,7 @@ check_cli() {
   python3 scripts/check-extensions.py --candidate "$binary"
   python3 scripts/check-checked-windows.py --candidate "$binary"
   python3 scripts/check-read-ahead.py --candidate "$binary"
+  python3 scripts/check-blocks.py --candidate "$binary"
   python3 scripts/check-bits.py --candidate "$binary"
   install -m 755 "$binary" "build/v02/verified/$name"
 }

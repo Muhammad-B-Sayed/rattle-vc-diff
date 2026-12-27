@@ -1,4 +1,4 @@
-# Rattle VCDIFF 0.2 development build 2
+# Rattle VCDIFF 0.2 development build 3
 
 This command rebuilds a file using an older version and a VCDIFF patch. It runs on Linux on an x86-64-v3 processor. You only need the executable. You can leave Rattle, Bazel and the proof checker off the machine that applies updates.
 
@@ -21,7 +21,7 @@ The last command prints `Hello, world!`.
 bin/rattle-vcdiff old.bin update.vcdiff new.bin --max-output-bytes 1073741824
 ```
 
-Use a new output path. The limit counts output bytes. A final byte count without the option name also works. This example allows up to 1 GiB. The default is 64 MiB. Some patches need the whole old file and the whole result in memory. Keep the inputs stable and check the finished file against the publisher's expected digest.
+Use a new output path. The limit counts output bytes. A final byte count without the option name also works. This example allows up to 1 GiB. The default is 64 MiB. Some patches need the whole old file and the whole result in memory. Keep both inputs and the output path free of other writers and check the finished file against the publisher's expected digest.
 
 This version accepts the uncompressed v0 profile in SPEC.md, including overlapping copies. It skips opaque application headers and verifies xdelta3 window checksums. Secondary compression and custom tables are unsupported. Every integer in the patch, including a source segment offset, must fit in 32 bits. To create a compatible patch with xdelta3, use the following command with XDELTA unset.
 

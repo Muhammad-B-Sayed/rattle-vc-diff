@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "rattle-vc-diff-0.2.0-dev.2-linux-x86_64"
+NAME = "rattle-vc-diff-0.2.0-dev.3-linux-x86_64"
 PROGRAMS = {
     "scalar": "rattle-vcdiff",
     "avx2": "rattle-vcdiff-avx2",
@@ -24,7 +24,7 @@ def sha(data):
 
 
 def contents(rattle):
-    report = ROOT / "reports/v02/r2/builds.sha256"
+    report = ROOT / "reports/v02/r3/builds.sha256"
     lines = [line.split() for line in report.read_text().splitlines()]
     if len(lines) != len(PROGRAMS) or {name for _, name in lines} != set(PROGRAMS):
         raise SystemExit("Expected exactly the three tested programs")

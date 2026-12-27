@@ -1,0 +1,21 @@
+scalar
+scalar passed 33 block, pipeline and error checks on up to 3 CPUs
+Passed 19 dense window checks and xdelta3, up to 8 CPUs, 75497472 bytes
+Passed 62 file boundary checks on 8 available CPUs
+4096 windows: preserved previous output when one byte short, verified 8,192 bytes.
+4097 windows: preserved previous output when one byte short, verified 8,194 bytes.
+65 GiB: preserved previous file when one byte short, verified 69,793,218,560 streamed bytes.
+avx2
+avx2 passed 33 block, pipeline and error checks on up to 3 CPUs
+Passed 19 dense window checks and xdelta3, up to 8 CPUs, 75497472 bytes
+Passed 62 file boundary checks on 8 available CPUs
+4096 windows: preserved previous output when one byte short, verified 8,192 bytes.
+4097 windows: preserved previous output when one byte short, verified 8,194 bytes.
+65 GiB: preserved previous file when one byte short, verified 69,793,218,560 streamed bytes.
+avx512
+avx512 passed 33 block, pipeline and error checks on up to 3 CPUs
+Passed 19 dense window checks and xdelta3, up to 8 CPUs, 75497472 bytes
+Passed 62 file boundary checks on 8 available CPUs
+4096 windows: preserved previous output when one byte short, verified 8,192 bytes.
+4097 windows: preserved previous output when one byte short, verified 8,194 bytes.
+65 GiB: preserved previous file when one byte short, verified 69,793,218,560 streamed bytes.
