@@ -5,6 +5,7 @@ rattle_library(
     name = "files",
     deps = [
         "//bulk",
+        "//files/layout",
         "//format",
         "//plan",
         "@rattle//library/std",

@@ -20,6 +20,7 @@ fn diagnostic(error: DecodeError) -> &'static str {
         DecodeError::InvalidAddress => "ERR:InvalidAddress\n",
         DecodeError::CrossSegmentCopy => "ERR:CrossSegmentCopy\n",
         DecodeError::OutputTooSmall => "ERR:OutputTooSmall\n",
+        DecodeError::ChecksumMismatch => "ERR:ChecksumMismatch\n",
         DecodeError::SizeMismatch => "ERR:SizeMismatch\n",
     }
 }

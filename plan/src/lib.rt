@@ -183,8 +183,10 @@ fn window<'a>(source_len: usize, patch: &mut &'a [u8], written: usize, limit: us
     }
 {
     let flag = byte(patch)?;
+    // A checksum depends on actual dictionary bytes. A source length alone
+    // cannot certify it or decide an error in a later window.
     if flag > 3 {
-        return Err(DecodeError::UnsupportedFeature);
+        return Ok(None);
     }
     if flag == 3 {
         return Err(DecodeError::InvalidWindowBounds);

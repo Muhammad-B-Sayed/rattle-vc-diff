@@ -1,4 +1,4 @@
-//! Usage is rattle-vcdiff SOURCE PATCH OUTPUT [CAPACITY_BYTES].
+//! Usage is rattle-vcdiff SOURCE PATCH OUTPUT [CAPACITY_BYTES | --max-output-bytes BYTES].
 //! Exit codes are 0 for success, 1 for decode failure, 2 for usage and 3 for I/O.
 
 use format::DecodeError;
@@ -22,6 +22,7 @@ fn diagnostic(error: DecodeError) -> &'static str {
         DecodeError::InvalidAddress => "ERR:InvalidAddress\n",
         DecodeError::CrossSegmentCopy => "ERR:CrossSegmentCopy\n",
         DecodeError::OutputTooSmall => "ERR:OutputTooSmall\n",
+        DecodeError::ChecksumMismatch => "ERR:ChecksumMismatch\n",
         DecodeError::SizeMismatch => "ERR:SizeMismatch\n",
     }
 }
@@ -33,10 +34,10 @@ fn output_hint(patch: &[u8], limit: usize) -> Result<usize, DecodeError> {
     let mut total: usize = 0;
     while !rest.is_empty() {
         let flag = format::reader::byte(&mut rest)?;
-        if flag > 2 {
+        if flag > 7 || flag == 3 || flag == 7 {
             return Err(DecodeError::UnsupportedFeature);
         }
-        if flag != 0 {
+        if flag != 0 && flag != 4 {
             format::reader::number(&mut rest)?;
             format::reader::number(&mut rest)?;
         }
@@ -69,7 +70,7 @@ fn decode_file(source: &[u8], patch: &[u8], limit: usize, mut bytes: Vec<u8>) ->
 
 #[unconfined]
 fn usage() -> io::Result<u8> {
-    io::write_all(STDERR, b"Usage: rattle-vcdiff SOURCE PATCH OUTPUT [CAPACITY_BYTES]\n")?;
+    io::write_all(STDERR, b"Usage: rattle-vcdiff SOURCE PATCH OUTPUT [CAPACITY_BYTES | --max-output-bytes BYTES]\n")?;
     Ok(2)
 }
 
@@ -77,11 +78,16 @@ fn usage() -> io::Result<u8> {
 fn run() -> io::Result<u8> {
     let mut args = env::args_os();
     let _program = args.next();
-    let (Some(source), Some(patch), Some(output), capacity, None) =
-        (args.next(), args.next(), args.next(), args.next(), args.next()) else {
+    let (Some(source), Some(patch), Some(output)) =
+        (args.next(), args.next(), args.next()) else {
         return usage();
     };
-    let explicit = capacity.is_some();
+    let mut capacity = args.next();
+    if let Some(ref arg) = capacity && arg.as_os_str().to_str() == Some("--max-output-bytes") {
+        capacity = args.next();
+        if capacity.is_none() { return usage(); }
+    }
+    if args.next().is_some() { return usage(); }
     let limit = match capacity {
         None => DEFAULT_LIMIT,
         Some(value) => {
@@ -96,7 +102,13 @@ fn run() -> io::Result<u8> {
     };
 
     let mut input = fs::File::open(source)?;
-    let patch_bytes = files::read_patch(patch.as_os_str())?;
+    let mut patch_file = fs::File::open(patch)?;
+    let info = patch_file.metadata()?;
+    if info.is_file() && crate::dense::streamed(&input, &patch_file, info.len() as usize,
+                                                limit, output.as_os_str())? {
+        return Ok(0);
+    }
+    let patch_bytes = files::read_patch(&mut patch_file)?;
     match files::attempt(&input, &patch_bytes, output.as_os_str(), limit)? {
         Outcome::Written => return Ok(0),
         Outcome::Rejected(e) => {
@@ -109,11 +121,11 @@ fn run() -> io::Result<u8> {
     // The caller supplies a ceiling. Scan one byte past
     // the allocation bound to distinguish a complete count from a clipped
     // estimate. Only the decoder decides errors.
-    let ceiling = if explicit { limit.min(32 * DEFAULT_LIMIT) + 1 } else { DEFAULT_LIMIT };
+    let ceiling = limit.min(32 * DEFAULT_LIMIT) + 1;
     let estimate = output_hint(&patch_bytes, ceiling).unwrap_or(0);
     let capacity = initial.max(estimate.min(DEFAULT_LIMIT)).min(limit);
-    let declared = if explicit && estimate < ceiling { estimate } else { 0 };
-    let route = if declared > DEFAULT_LIMIT {
+    let declared = if estimate < ceiling { estimate } else { 0 };
+    let route = if declared >= 2 * 1024 * 1024 {
         crate::dense::apply(&mut input, &patch_bytes, declared, output.as_os_str())?
     } else {
         crate::dense::Outcome::Skip
@@ -121,7 +133,6 @@ fn run() -> io::Result<u8> {
     let (source_bytes, output_bytes) = match route {
         crate::dense::Outcome::Written => return Ok(0),
         crate::dense::Outcome::Skip => files::load(&mut input, capacity, declared)?,
-        crate::dense::Outcome::Retry(bytes) => (bytes, Vec::zeroed(capacity)),
     };
     match decode_file(&source_bytes, &patch_bytes, limit, output_bytes) {
         Ok(bytes) => {

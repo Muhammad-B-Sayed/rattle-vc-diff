@@ -144,16 +144,16 @@ def all_codes(xdelta, vcdiff):
     yield "all 256 codes", source, patch, target, len(target)
 
 
-def shortened_patches():
+def shortened_patches(profile='v01'):
     """Cut every fixed patch at each possible offset, keeping valid prefixes too."""
     seen = set()
-    for case, source, patch in read_cases(BUNDLED):
+    for case, source, patch in read_cases(BUNDLED, profile=profile):
         for end in range(len(patch)):
             prefix = patch[:end]
             if (source, prefix) in seen:
                 continue
             seen.add((source, prefix))
-            result = python_result(source, prefix)
+            result = python_result(source, prefix, profile=profile)
             expected = result.get("err") or base64.b64decode(result["ok"], validate=True)
             yield f"{case['id']} prefix={end}", source, prefix, expected, None
 
@@ -199,7 +199,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
         for group in (bounded_cases(), copy_cases(), encoded_cases(directory, args.xdelta3),
-                      all_codes(args.xdelta3, args.open_vcdiff), shortened_patches()):
+                      all_codes(args.xdelta3, args.open_vcdiff), shortened_patches("v02")):
             count = 0
             for case in group:
                 check(candidate, directory, *case)

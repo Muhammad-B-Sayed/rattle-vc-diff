@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package only the Linux executables identified by the release test report."""
+"""Package the local Linux candidate only after checking all three reviewed hashes."""
 
 import argparse
 import gzip
@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "rattle-vc-diff-0.1.0-linux-x86_64"
+NAME = "rattle-vc-diff-0.2.0-dev-linux-x86_64"
 PROGRAMS = {
     "scalar": "rattle-vcdiff",
     "avx2": "rattle-vcdiff-avx2",
@@ -24,12 +24,12 @@ def sha(data):
 
 
 def contents(rattle):
-    report = ROOT / "reports/rc1/builds.sha256"
+    report = ROOT / "reports/v02/builds.sha256"
     lines = [line.split() for line in report.read_text().splitlines()]
     if len(lines) != len(PROGRAMS) or {name for _, name in lines} != set(PROGRAMS):
         raise SystemExit("Expected exactly the three tested programs")
     for digest, name in lines:
-        binary = (ROOT / "build/verified" / name).read_bytes()
+        binary = (ROOT / "build/v02/verified" / name).read_bytes()
         if sha(binary) != digest:
             raise SystemExit(f"{name} differs from the tested build")
         yield "bin/" + PROGRAMS[name], binary
@@ -40,6 +40,8 @@ def contents(rattle):
     yield "example/change.vcdiff", (bytes.fromhex("d6 c3 c4 00 00 01 07 00 0f 0e 00 07 02 01")
                                     + b"world!\n" + bytes.fromhex("17 08 00"))
     yield "example/expected.txt", b"Hello, world!\n"
+    for filename in ("LICENSE-0BSD", "LICENSE-APACHE"):
+        yield "notices/checksum/" + filename, (ROOT / "checksum" / filename).read_bytes()
     for filename in ("LICENSE", "NOTICE"):
         yield "notices/rattle/" + filename, (rattle / filename).read_bytes()
     root = rattle / "library/third_party"
@@ -77,7 +79,7 @@ def package(rattle, directory):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "build/release")
+    parser.add_argument("--output", type=Path, default=ROOT / "build/v02/release")
     default = ROOT.parent / "_toolchains/rattle"
     parser.add_argument("--rattle-root", type=Path, default=Path(os.environ.get("RATTLE_ROOT", default)))
     args = parser.parse_args()

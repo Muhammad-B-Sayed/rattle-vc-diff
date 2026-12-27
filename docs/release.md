@@ -1,4 +1,4 @@
-# Rattle VCDIFF 0.1.0
+# Rattle VCDIFF 0.2 development build
 
 This command rebuilds a file using an older version and a VCDIFF patch. It runs on Linux on an x86-64-v3 processor. You only need the executable. You can leave Rattle, Bazel and the proof checker off the machine that applies updates.
 
@@ -18,15 +18,15 @@ The last command prints `Hello, world!`.
 ## Apply an update
 
 ```sh
-bin/rattle-vcdiff old.bin update.vcdiff new.bin 1073741824
+bin/rattle-vcdiff old.bin update.vcdiff new.bin --max-output-bytes 1073741824
 ```
 
-Use a new output path. The optional final number is the maximum output size in bytes. This example allows up to 1 GiB. The default is 64 MiB. Some patches need the whole old file and the whole result in memory. Keep the inputs stable and check the finished file against the publisher's expected digest.
+Use a new output path. The limit counts output bytes. A final byte count without the option name also works. This example allows up to 1 GiB. The default is 64 MiB. Some patches need the whole old file and the whole result in memory. Keep the inputs stable and check the finished file against the publisher's expected digest.
 
-This version accepts the uncompressed v0 profile in SPEC.md, including overlapping copies. It rejects secondary compression, checksums, custom code tables and application headers. To create a compatible patch with xdelta3, use the following command with XDELTA unset.
+This version accepts the uncompressed v0 profile in SPEC.md, including overlapping copies. It skips opaque application headers and verifies xdelta3 window checksums. Secondary compression and custom tables are unsupported. Every integer in the patch, including a source segment offset, must fit in 32 bits. To create a compatible patch with xdelta3, use the following command with XDELTA unset.
 
 ```sh
-xdelta3 -e -D -S none -A -n -s old.bin new.bin update.vcdiff
+xdelta3 -e -D -S none -s old.bin new.bin update.vcdiff
 ```
 
 Exit codes are 0 for success, 1 for a decode failure, 2 for usage and 3 for an I/O failure. A rejected patch leaves an existing file alone. An I/O error during a write may leave a partial output.

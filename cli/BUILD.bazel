@@ -5,6 +5,12 @@ DEPS = [
     "//decoder",
     "//files",
     "//format",
+    "//schedule",
+    "//addresses",
+    "//instructions",
+    "//plan",
+    "//bulk",
+    "//stripes",
     "@rattle//library/std",
 ]
 

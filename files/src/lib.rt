@@ -207,41 +207,9 @@ fn gather(src: &File, out: &mut File, w: &Window<'_>, parts: &[Part<'_>], buf: &
             }
         }
         let mut first = i;
-        let mut lo: usize = 0;
-        let mut hi: usize = 0;
-        // Only group nearby reads. Do not load an entire sparse dictionary.
-        while i < parts.len() && i < first.saturating_add(VECTORS) {
-            if let Part::Read(a, n) = parts[i] {
-                if cached || n == 0 {
-                    i += 1;
-                    continue;
-                }
-                if a > 4_294_967_295 {
-                    return Err(Error::from(ErrorKind::InvalidData));
-                }
-                if n >= BLOCK {
-                    break;
-                }
-                if hi == lo {
-                    lo = a;
-                    hi = a + n;
-                } else {
-                    let lower = lo.min(a);
-                    let upper = hi.max(a + n);
-                    if a > hi.saturating_add(16384) || lo > (a + n).saturating_add(16384)
-                        || upper > lower.saturating_add(BLOCK) {
-                        break;
-                    }
-                    lo = lower;
-                    hi = upper;
-                }
-            } else if let Part::Literal(_) = parts[i] {
-                // The bytes already live in the patch.
-            } else {
-                break;
-            }
-            i += 1;
-        }
+        let (stop, lo, hi) = layout::batch(parts, first, cached)
+            .ok_or(Error::from(ErrorKind::InvalidData))?;
+        i = stop;
         if hi > lo {
             if buf.len() < BLOCK {
                 *buf = Vec::zeroed(BLOCK);
@@ -256,12 +224,8 @@ fn gather(src: &File, out: &mut File, w: &Window<'_>, parts: &[Part<'_>], buf: &
         while first < i && first < parts.len() {
             let bytes = match parts[first] {
                 Part::Literal(b) => b,
-                Part::Read(a, n) if n != 0 => {
-                    if a < lo || n > buf.len() || a - lo > buf.len() - n {
-                        return Err(Error::from(ErrorKind::InvalidData));
-                    }
-                    &buf[a - lo..a - lo + n]
-                }
+                Part::Read(a, n) if n != 0 => layout::read_span(buf, lo, a, n)
+                    .ok_or(Error::from(ErrorKind::InvalidData))?,
                 Part::Read(_, _) => b"",
                 _ => return Err(Error::from(ErrorKind::InvalidData)),
             };
@@ -280,12 +244,6 @@ fn gather(src: &File, out: &mut File, w: &Window<'_>, parts: &[Part<'_>], buf: &
     Ok(())
 }
 
-// A reference only needs the initial min(distance, count) bytes. Anything
-// after that comes from its own newly written prefix. Mark small ranges so
-// a tiny reference does not force us to retain a whole multi-megabyte read.
-const STRIPE: usize = 128;
-const FRAGMENT: usize = 512;
-
 fn size_of_part(part: Part<'_>) -> usize {
     match part {
         Part::Literal(bytes) => bytes.len(),
@@ -296,91 +254,26 @@ fn size_of_part(part: Part<'_>) -> usize {
     }
 }
 
-// Map original positions to packed offsets. Zero means we never need
-// this stripe. Stored offsets start at one, so offset zero is usable.
-fn retained(part: Part<'_>, fragments: bool) -> bool {
-    match part {
-        Part::Read(_, n) => fragments && n <= FRAGMENT,
-        Part::Literal(_) => false,
-        _ => true,
-    }
-}
-
-fn mark(index: &mut [u32], mut pos: usize, stop: usize) -> io::Result<()> {
-    while pos < stop {
-        let slot = pos / STRIPE;
-        if slot >= index.len() {
-            return Err(Error::from(ErrorKind::InvalidData));
-        }
-        index[slot] = 1;
-        pos = pos.saturating_add(STRIPE - pos % STRIPE);
-    }
-    Ok(())
-}
-
-fn packed(index: &[u32], pos: usize) -> io::Result<usize> {
-    let slot = pos / STRIPE;
-    if slot >= index.len() || index[slot] == 0 {
-        return Err(Error::from(ErrorKind::InvalidData));
-    }
-    Ok((index[slot] - 1) as usize + pos % STRIPE)
-}
-
 #[inline(never)]
 #[unconfined]
 fn sparse(src: &File, out: &mut File, w: &Window<'_>, buf: &mut Vec<u8>, cached: bool, fragments: bool) -> io::Result<()> {
-    let mut index = Vec::<u32>::zeroed(w.size / STRIPE + 1);
-    let mut end: usize = 0;
-    for &part in w.parts.as_slice() {
-        let n = size_of_part(part);
-        if end > w.size || n > w.size - end {
-            return Err(Error::from(ErrorKind::InvalidData));
-        }
-        if let Part::Back(d, _) = part {
-            if d == 0 || d > end {
-                return Err(Error::from(ErrorKind::InvalidData));
-            }
-            mark(&mut index, end - d, end - d + n.min(d))?;
-        }
-        if retained(part, fragments) {
-            mark(&mut index, end, end + n)?;
-        }
-        end += n;
-    }
-    if end != w.size {
-        return Err(Error::from(ErrorKind::InvalidData));
-    }
-    let mut needed: usize = 0;
-    for slot in index.as_mut_slice() {
-        if *slot != 0 {
-            let next = needed.checked_add(STRIPE).ok_or(Error::from(ErrorKind::InvalidData))?;
-            *slot = u32::try_from(needed + 1).map_err(|_| Error::from(ErrorKind::InvalidData))?;
-            needed = next;
-        }
-    }
+    let mut index = Vec::<u32>::zeroed(layout::slots(w.size));
+    let needed = layout::prepare(&mut index, w.parts.as_slice(), w.size, fragments)
+        .ok_or(Error::from(ErrorKind::InvalidData))?;
     let mut saved = scratch_buffer(needed);
-    end = 0;
+    let mut end = 0usize;
     for &part in w.parts.as_slice() {
-        let n = size_of_part(part);
+        let n = layout::size_of_part(part);
         if n == 0 { continue; }
         let next = end.checked_add(n).ok_or(Error::from(ErrorKind::InvalidData))?;
-        if retained(part, fragments) {
-            let at = packed(&index, end)?;
-            if at > saved.len() || n > saved.len() - at {
-                return Err(Error::from(ErrorKind::InvalidData));
-            }
+        if layout::retained(part, fragments) {
+            let at = layout::range(&index, end, n, saved.len())
+                .ok_or(Error::from(ErrorKind::InvalidData))?;
             match part {
                 Part::Back(d, _) => {
-                    if d == 0 || d > end {
-                        return Err(Error::from(ErrorKind::InvalidData));
-                    }
-                    let from = packed(&index, end - d)?;
-                    // An overlap needs the entire intervening period. No gap
-                    // may be removed there. Otherwise only n bytes matter.
-                    if from >= at || at - from < n.min(d) || (d < n && at - from != d) {
-                        return Err(Error::from(ErrorKind::InvalidData));
-                    }
-                    bulk::extend(&mut saved, at, n, at - from);
+                    let gap = layout::back_distance(&index, end, d, n, at)
+                        .ok_or(Error::from(ErrorKind::InvalidData))?;
+                    bulk::extend(&mut saved, at, n, gap);
                 }
                 Part::Read(a, _) => {
                     let pos = w.offset.checked_add(a).ok_or(Error::from(ErrorKind::InvalidData))?;
@@ -398,31 +291,22 @@ fn sparse(src: &File, out: &mut File, w: &Window<'_>, buf: &mut Vec<u8>, cached:
         } else {
             let mut at = end;
             while at < next {
-                let i = at / STRIPE;
-                if i >= index.len() {
-                    return Err(Error::from(ErrorKind::InvalidData));
-                }
-                let stop = at.saturating_add(STRIPE - at % STRIPE).min(next);
-                if index[i] != 0 {
-                    let pos = packed(&index, at)?;
-                    if at < end || stop < at || pos > saved.len() || stop - at > saved.len() - pos {
-                        return Err(Error::from(ErrorKind::InvalidData));
-                    }
+                let (stop, location) = layout::fragment(&index, end, at, next, saved.len())
+                    .ok_or(Error::from(ErrorKind::InvalidData))?;
+                if let Some(pos) = location {
                     let dst = &mut saved[pos..pos + (stop - at)];
                     match part {
                         Part::Literal(bytes) => {
-                            if stop - end > bytes.len() {
-                                return Err(Error::from(ErrorKind::InvalidData));
-                            }
-                            dst.copy_from_slice(&bytes[at - end..stop - end]);
+                            let piece = layout::read_span(bytes, end, at, stop - at)
+                                .ok_or(Error::from(ErrorKind::InvalidData))?;
+                            dst.copy_from_slice(piece);
                         }
                         Part::Read(a, _) => {
                             let start = a.checked_add(at - end).ok_or(Error::from(ErrorKind::InvalidData))?;
                             if cached {
-                                if start > buf.len() || dst.len() > buf.len() - start {
-                                    return Err(Error::from(ErrorKind::InvalidData));
-                                }
-                                dst.copy_from_slice(&buf[start..start + dst.len()]);
+                                let piece = layout::read_span(buf, 0, start, dst.len())
+                                    .ok_or(Error::from(ErrorKind::InvalidData))?;
+                                dst.copy_from_slice(piece);
                             } else {
                                 let pos = w.offset.checked_add(start).ok_or(Error::from(ErrorKind::InvalidData))?;
                                 src.read_exact_at(dst, pos as u64)?;
@@ -439,13 +323,11 @@ fn sparse(src: &File, out: &mut File, w: &Window<'_>, buf: &mut Vec<u8>, cached:
     let mut flat = Vec::with_capacity(w.parts.len());
     end = 0;
     for &part in w.parts.as_slice() {
-        let n = size_of_part(part);
+        let n = layout::size_of_part(part);
         if n == 0 { continue; }
-        if retained(part, fragments) {
-            let pos = packed(&index, end)?;
-            if pos > saved.len() || n > saved.len() - pos {
-                return Err(Error::from(ErrorKind::InvalidData));
-            }
+        if layout::retained(part, fragments) {
+            let pos = layout::range(&index, end, n, saved.len())
+                .ok_or(Error::from(ErrorKind::InvalidData))?;
             flat.push(Part::Literal(&saved[pos..pos + n]));
         } else {
             flat.push(part);
@@ -799,7 +681,7 @@ fn prepare(size: usize) -> Vec<u8>
 pub fn scratch_buffer(size: usize) -> Vec<u8>
     ensures { length result ≡ size }
 {
-    if size >= BLOCK_BYTES && size <= 32 * MIB {
+    if size >= BLOCK_BYTES && size <= 128 * MIB {
         prepare(size)
     } else {
         Vec::zeroed(size)
@@ -813,7 +695,9 @@ pub fn load(input: &mut File, capacity: usize, declared: usize) -> io::Result<(V
     let meta = input.metadata()?;
     let size = meta.len() as usize;
     let regular = meta.is_file() && size >= BLOCK_BYTES && size <= 2048 * MIB;
-    let mut source = if regular { reserved(size) } else { Vec::new() };
+    let mut source = if regular { reserved(size) }
+        else if meta.is_file() && size < BLOCK_BYTES { Vec::with_capacity(size) }
+        else { Vec::new() };
     let medium = regular && size <= 64 * MIB && capacity >= BLOCK_BYTES && capacity <= 32 * MIB;
     // Require a complete size estimate within the caller's explicit limit
     // and a comparable real source. A small patch alone cannot request this.
@@ -844,12 +728,13 @@ pub fn load(input: &mut File, capacity: usize, declared: usize) -> io::Result<(V
 }
 
 #[unconfined]
-pub fn read_patch(path: &OsStr) -> io::Result<Vec<u8>> {
-    let mut file = File::open(path)?;
+pub fn read_patch(file: &mut File) -> io::Result<Vec<u8>> {
     let meta = file.metadata()?;
     let size = meta.len() as usize;
     let mut bytes = if meta.is_file() && size >= BLOCK_BYTES && size <= 2048 * MIB {
         reserved(size)
+    } else if meta.is_file() && size < BLOCK_BYTES {
+        Vec::with_capacity(size)
     } else {
         Vec::new()
     };
@@ -905,17 +790,4 @@ pub fn faults() -> u64 {
     if linux::getrusage(0, &mut data) != 0 { return 0; }
     u64::from_le_bytes([data[64], data[65], data[66], data[67],
                         data[68], data[69], data[70], data[71]])
-}
-
-#[unconfined]
-pub fn load_source(input: &mut File, size: usize, readers: usize) -> io::Result<Vec<u8>> {
-    if readers > 1 {
-        let mut bytes = Vec::zeroed(size);
-        parallel_read(input, &mut bytes, 0, readers)?;
-        Ok(bytes)
-    } else {
-        let mut bytes = reserved(size);
-        input.read_to_end(&mut bytes)?;
-        Ok(bytes)
-    }
 }

@@ -24,7 +24,7 @@ BUILD = """load("@rattle//bazel:rules.bzl", "rattle_library")
 
 rattle_library(
     name = "format_cases",
-    deps = ["//format", "@rattle//library/std"],
+    deps = ["//format", "//checksum", "@rattle//library/std"],
 )
 """
 
@@ -58,12 +58,13 @@ def proofs(module):
         f"from {module} use decode, decode_bounded",
         "from Rattle.format.types use DecodeError as Error, code-Op as Op",
         "from Rattle.format.specs.Code use lookup",
+        "from Rattle.checksum.specs use adler32",
         "from RattleGenerated.Prelude use Err, Ok, [], refl, ◌∷◌, ◌≡◌",
     ]
     cases = {}
-    for case, source, patch in read_cases(BUNDLED):
+    for case, source, patch in read_cases(BUNDLED, profile="v02"):
         name, expected = case["id"], case["expected"]
-        actual = python_result(source, patch)
+        actual = python_result(source, patch, profile="v02")
         if actual != expected:
             sys.exit(f"{name}: Python returned {actual}, fixture expects {expected}")
         if "ok" in expected:
@@ -75,12 +76,12 @@ def proofs(module):
         lines.extend([
             "", f"-- {name!r}",
             f"{proof} : decode {literal(source)} {literal(patch)} ≡ {result}",
-            "unfolding native.List.replicate",
+            "unfolding native.List.replicate adler32",
             f"{proof} = refl",
         ])
 
-    if len(cases) < 47:
-        sys.exit(f"Expected at least 47 bundled cases, found {len(cases)}")
+    if len(cases) < 72:
+        sys.exit(f"Expected at least 72 bundled cases, found {len(cases)}")
 
     def bounded(proof, name, capacity, error=None):
         source, patch, result = cases[name]
@@ -89,7 +90,7 @@ def proofs(module):
         lines.extend([
             "", f"-- {name}",
             f"{proof} : decode_bounded {literal(source)} {literal(patch)} {capacity} ≡ {result}",
-            "unfolding native.List.replicate",
+            "unfolding native.List.replicate adler32",
             f"{proof} = refl",
         ])
 

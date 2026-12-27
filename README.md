@@ -1,6 +1,10 @@
 # Rattle VCDIFF
 
-A fast [VCDIFF](https://www.rfc-editor.org/rfc/rfc3284.html) patch decoder. It rebuilds a file from an older version and a patch.
+Rattle VCDIFF applies a [VCDIFF](https://www.rfc-editor.org/rfc/rfc3284.html) patch to an older file to rebuild the new version.
+
+**Version 0.2 is in development on Linux.** It reads xdelta3 application headers and checks each window's Adler-32 when present. Each encoded number, including a source offset, is limited to 4,294,967,295. A file can be larger than 4 GiB if every individual field fits. [Compatibility and limits](COMPATIBILITY.md)
+
+The downloads and demo below cover version 0.1.
 
 | Download | Version | SHA-256 |
 | --- | --- | --- |
@@ -10,7 +14,7 @@ A fast [VCDIFF](https://www.rfc-editor.org/rfc/rfc3284.html) patch decoder. It r
 
 [Watch the demo](https://drive.google.com/file/d/1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8/view?usp=sharing) · [Download video (MP4)](https://drive.google.com/uc?export=download&id=1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8)
 
-The Linux version is written in [Rattle](https://github.com/anthropics/rattle). It was the fastest decoder in [all 20 Linux benchmarks](#performance). Each of its three optimized decoder cores has a [machine-checked proof](#what-the-proofs-cover) that it produces the same results as a simple reference decoder.
+The Linux release is written in [Rattle](https://github.com/anthropics/rattle). Version 0.1.0 had the lowest median time in [20 Linux file benchmarks](#performance) on the test computer with large memory pages enabled. Each of its three optimized decoder cores has a [machine-checked proof](#what-the-proofs-cover) that it produces the same results as a simple reference decoder.
 
 The native macOS and Windows previews are Rust translations. Each passed [7,776 patch checks and a 5 GiB file test](native/verification.md). The proofs and speed results apply only to Linux.
 
@@ -78,9 +82,18 @@ Rattle VCDIFF applies patches. To make one, run [xdelta3](https://github.com/jma
 xdelta3 -e -D -S none -A -n -s app-v1.bin app-v2.bin update.vcdiff
 ```
 
-These flags produce [uncompressed VCDIFF v0](COMPATIBILITY.md) with the default code table. The decoder rejects checksums, application headers, custom code tables and secondary compression.
+This command works with every download above. With a Linux **0.2 source build**, leave the metadata and checksum enabled instead.
+
+```sh
+xdelta3 -e -S none -s app-v1.bin app-v2.bin update.vcdiff
+build/v02/verified/scalar app-v1.bin update.vcdiff app-v2.bin --max-output-bytes 1073741824
+```
+
+Keep `-S none`. The pinned xdelta3 encoder can otherwise add LZMA compression. The output limit defaults to 64 MiB and accepts either the named option above or a final byte count. A bad window checksum reports `ChecksumMismatch`. Still check the finished file against the publisher's digest.
 
 ## Performance
+
+These results describe the released Linux 0.1.0 binaries. The [0.2 benchmark protocol](benchmarks/matrix/README.md) measures both memory page settings and records total CPU time separately.
 
 Rattle VCDIFF applied a **45 MB patch** to the Go 1.19.2 archive and rebuilt the **469 MB** Go 1.19.3 archive in **190 ms**. Lotlab rxdelta took 250 ms, xdelta3 took 401 ms and Google Open-VCDIFF took 1,331 ms. All four produced identical files. These are [median times over five runs](reports/rc1/README.md#eight-software-updates).
 
@@ -112,17 +125,18 @@ A VCDIFF instruction can copy bytes that the decoder has just written. Suppose t
 
 The [reference decoder](format/src/lib.rt) describes this one byte at a time. The [optimized code](bulk/src/lib.rt) can double a whole block in one step. Rattle's proof checker verifies that the scalar, AVX2 and AVX-512 cores produce the same bytes or report the same error as the reference for every input within the [documented limits](PROOF_SCOPE.md).
 
-The file tool can skip unused parts of the old file and process up to four independent sections at once. Separate tests cover file handling and parallel execution. [Independent tests](oracle/run_diff.py) help catch mistakes in the reference itself. This release has no production audit.
+The file tool can skip unused parts of the old file and process up to four independent sections at once. Separate tests cover file handling and parallel execution. [Independent tests](oracle/run_diff.py) help catch mistakes in the reference itself. The project has no independent production audit.
 
 ## Verification
 
-Each Linux executable passed 9,023 checks and rebuilt a 65 GiB file that matched the expected output byte for byte. The [verification report](docs/verification.md#release-candidate-1) covers damaged patches, output limits and tests of the Linux binaries on Windows via WSL2 and on an Apple Silicon Mac via a Linux virtual machine.
+Each 0.1.0 Linux executable passed 9,023 checks and rebuilt a 65 GiB file that matched the expected output byte for byte. The [verification report](docs/verification.md#release-candidate-1) covers damaged patches, output limits and tests of the Linux binaries on Windows via WSL2 and on an Apple Silicon Mac via a Linux virtual machine.
 
 Two Python commands check the published timings and test the patch format. Run them from the repository root.
 
 ```sh
 python3 benchmarks/check-report.py
 python3 oracle/run_diff.py --selftest
+python3 oracle/run_diff.py --selftest --profile v02
 ```
 
 [Build and test the decoder](docs/build.md) · [Format rules](SPEC.md) · [Public test sets](reports/public/README.md) · [Command reference](docs/release.md)

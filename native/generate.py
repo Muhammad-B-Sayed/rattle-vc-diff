@@ -5,10 +5,15 @@ import argparse
 import hashlib
 from pathlib import Path
 import re
+import subprocess
 from textwrap import indent
 
 NATIVE = Path(__file__).resolve().parent
 OUTPUT = NATIVE / "src/core.rs"
+# The preview is a separate v0.1 program. Its input never follows the Linux
+# development branch. Keep checking each file digest even in a Git checkout.
+PREVIEW = "0c75a6db4c6aa2d1ab524f2e6f72b2de4e7877fc"
+SOURCE = None
 
 # These edits depend on the exact syntax of each file. Review the translation
 # before updating any digest. Normalize checkout line endings on Windows.
@@ -27,7 +32,14 @@ INPUTS = {
 
 
 def extract(path, start, stop=None):
-    text = (NATIVE.parent / path).read_text(encoding="utf-8")
+    if SOURCE is None:
+        try:
+            text = subprocess.check_output(["git", "show", f"{PREVIEW}:{path}"],
+                                           cwd=NATIVE, encoding="utf-8")
+        except (OSError, subprocess.CalledProcessError):
+            raise SystemExit("Supply --source-root pointing to v0.1.0-preview.3 sources")
+    else:
+        text = (SOURCE / path).read_text(encoding="utf-8")
     digest = hashlib.sha256(text.encode()).hexdigest()
     if digest != INPUTS[path]:
         raise SystemExit(f"{path} changed (sha256 {digest}). Review native/generate.py before updating INPUTS.")
@@ -159,9 +171,12 @@ mod tests;
 
 
 def main():
+    global SOURCE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if core.rs is stale")
+    parser.add_argument("--source-root", type=Path, help="v0.1.0-preview.3 source directory for an archive or shallow clone")
     args = parser.parse_args()
+    SOURCE = args.source_root
     expected = generate()
     if args.check:
         if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != expected:

@@ -13,8 +13,27 @@ ghost { use Rattle.format.specs.Instructions as inst };
 ghost { use Rattle.format.specs.Window as twin };
 ghost { from Rattle.format.specs.Lemmas use Matches };
 ghost { from Rattle.addresses.specs use view };
+ghost { use Rattle.checksum.specs as sums };
+ghost { from std.List use ◌++◌ };
+
+// A short literal or dictionary copy may use a single word if both slices
+// contain one. Only the requested prefix becomes available to later copies.
+// The caller passes this window alone, so no following window is touched.
+#[inline]
+pub fn put(out: &mut [u8], end: usize, bytes: &[u8], n: usize) -> usize
+    requires { end + n ≤ length out.old × n ≤ length bytes.now }
+    ensures end { result ≡ end + n }
+    ensures bytes { take result out.new ≡ take end out.old ++ take n bytes.now }
+{
+    if n <= 8 && bytes.len() >= 8 && out.len() - end >= 8 {
+        add(out, end, bytes.split_at(8).0);
+        return end + n;
+    }
+    add(out, end, bytes.split_at(n).0)
+}
 
 // One operation. The reference sees only the written part of this window.
+#[inline(always)]
 fn apply(
     op: Op,
     dictionary: &[u8],
@@ -49,10 +68,19 @@ fn apply(
     }
     match op {
         Op::Nop => Ok(end),
-        Op::Add(_) => Ok(add(out, end, piece(data, size)?)),
+        Op::Add(_) => {
+            let src = *data;
+            if size > src.len() { return Err(DecodeError::Truncated); }
+            *data = src.split_at(size).1;
+            Ok(put(out, end, src, size))
+        }
         Op::Run => Ok(run(out, end, size, byte(data)?)),
         Op::Copy(_, mode) => {
             let address = addresses::read(cache, mode, dictionary.len() + end, addrs)?;
+            if address < dictionary.len() {
+                if size > dictionary.len() - address { return Err(DecodeError::CrossSegmentCopy); }
+                return Ok(put(out, end, dictionary.split_at(address).1, size));
+            }
             bulk::copy(out, end, dictionary, address, size, width)
         }
     }
@@ -117,20 +145,32 @@ pub fn window<const WIDTH: usize>(
     ensures tail { (n : ℕ) → result ≡ Ok n → drop n out.new ≡ drop n out.old }
 {
     let (prior, tail) = out.split_at_mut(written);
-    let dictionary = segment(source, prior, patch)?;
+    let (dictionary, checked) = segment(source, prior, patch)?;
     let len = number(patch)?;
     let body = piece(patch, len)?;
-    let target = delta::<WIDTH>(dictionary, body, tail)?;
+    let target = delta::<WIDTH>(dictionary, body, tail, checked)?;
     Ok(written + target)
+}
+
+/// Every optimized kernel computes the same per-window checksum.
+#[inline]
+pub fn digest<const WIDTH: usize>(bytes: &[u8]) -> u32
+    ensures { result ≡ sums.adler32 bytes.now }
+{
+    if WIDTH == 64 {
+        fast::adler32(bytes)
+    } else {
+        fast::adler32_avx2(bytes)
+    }
 }
 
 /// Decode one delta with the selected dictionary already in memory.
 /// This also serves a file reader that holds only a range of the source.
-pub fn delta<const WIDTH: usize>(dictionary: &[u8], mut delta: &[u8], tail: &mut [u8])
+pub fn delta<const WIDTH: usize>(dictionary: &[u8], mut delta: &[u8], tail: &mut [u8], checked: bool)
     -> Result<usize, DecodeError>
     ensures exact {
         (elim result [ Ok n ↦ Ok (take n tail.new) | Err e ↦ Err e ])
-        ≡ twin.delta (Some (length tail.old)) 0 dictionary.now delta.now
+        ≡ twin.delta checked (Some (length tail.old)) 0 dictionary.now delta.now
     }
     ensures fits { (n : ℕ) → result ≡ Ok n → n ≤ length tail.old }
     ensures tail { (n : ℕ) → result ≡ Ok n → drop n tail.new ≡ drop n tail.old }
@@ -142,19 +182,23 @@ pub fn delta<const WIDTH: usize>(dictionary: &[u8], mut delta: &[u8], tail: &mut
     let data_len = number(&mut delta)?;
     let inst_len = number(&mut delta)?;
     let addr_len = number(&mut delta)?;
-    if data_len + inst_len + addr_len != delta.len() {
+    let extra = if checked { 4 } else { 0 };
+    if extra + data_len + inst_len + addr_len != delta.len() {
         return Err(DecodeError::InvalidWindowBounds);
     }
     if target > tail.len() {
         return Err(DecodeError::OutputTooSmall);
     }
-    let (data, rest) = delta.split_at(data_len);
+    let (data, rest) = delta.split_at(extra).1.split_at(data_len);
     let (codes, addrs) = rest.split_at(inst_len);
     let win = tail.split_at_mut(target).0;
     if inst_len > 1 && data_len == target && addr_len == 0 && instructions::literals(data, codes) {
         win.copy_from_slice(data);
     } else {
         execute::<WIDTH>(dictionary, data, codes, addrs, win)?;
+    }
+    if checked && digest::<WIDTH>(win) != format::checksum_word(delta) {
+        return Err(DecodeError::ChecksumMismatch);
     }
     Ok(target)
 }

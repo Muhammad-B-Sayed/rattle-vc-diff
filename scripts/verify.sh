@@ -18,17 +18,17 @@ if "$avx512"; then
 fi
 
 refs=(--xdelta3 build/references/xdelta3 --open-vcdiff build/references/vcdiff)
-oracle=(python3 oracle/run_diff.py --selftest --require-live "${refs[@]}")
+oracle=(python3 oracle/run_diff.py --profile v02 --selftest --require-live "${refs[@]}")
 export PYTHONDONTWRITEBYTECODE=1
-mkdir -p build/verified
+mkdir -p build/v02/verified
 scratch=$(mktemp -d build/verify_XXXXXXXX)
 trap 'rm -r "$scratch"' EXIT
 
 run_bazel() {
   local verb=$1
   shift
-  nice -n 15 ionice -c 3 bazel --batch --host_jvm_args=-XX:ActiveProcessorCount=3 \
-    "$verb" --jobs=2 --local_resources=cpu=2 "$@"
+  nice -n 15 ionice -c 3 bazel --host_jvm_args=-XX:ActiveProcessorCount=2 \
+    "$verb" --jobs=1 --local_resources=cpu=1 "$@"
 }
 
 check_cli() {
@@ -42,8 +42,10 @@ check_cli() {
   python3 scripts/check-dense.py --candidate "$binary"
   python3 scripts/check-dense-windows.py --candidate "$binary"
   python3 scripts/check-reuse.py --candidate "$binary"
+  python3 scripts/check-extensions.py --candidate "$binary"
+  python3 scripts/check-checked-windows.py --candidate "$binary"
   python3 scripts/check-bits.py --candidate "$binary"
-  install -m 755 "$binary" "build/verified/$name"
+  install -m 755 "$binary" "build/v02/verified/$name"
 }
 
 python3 -m unittest discover -s oracle
@@ -51,6 +53,7 @@ python3 -m unittest discover -s oracle
 python3 scripts/check-integers.py --spec integers/specs/Digits.antt
 cases=$(python3 scripts/check-format-spec.py --generate-only "$scratch/cases")
 run_bazel build "$cases" //integers/check:check //format/check:check \
+  //checksum //checksum/fast //schedule //stripes //files/layout \
   //instructions //addresses //wide //bulk //plan //files //decoder //cli:rattle_vcdiff //cli:rattle_vcdiff_avx2
 # Check the default target selection too. Exclude any disposable mutation packages.
 run_bazel test --nocache_test_results -- //... -//build/...
@@ -61,6 +64,6 @@ check_cli avx2 rattle_vcdiff_avx2
 
 if "$avx512"; then
   run_bazel build --define=vcdiff=avx512 //cli:rattle_vcdiff_avx512
-  run_bazel test --nocache_test_results --define=vcdiff=avx512 //bulk:bulk_test //decoder:decoder_test
+  run_bazel test --nocache_test_results --define=vcdiff=avx512 //bulk:bulk_test //decoder:decoder_test //checksum/fast:fast_test
   check_cli avx512 rattle_vcdiff_avx512
 fi

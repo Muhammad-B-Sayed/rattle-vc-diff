@@ -5,6 +5,8 @@ rattle_library(
     name = "decoder",
     deps = [
         "@rattle//library/std",
+        "//checksum",
+        "//checksum/fast",
         "//format",
         "//addresses",
         "//instructions",

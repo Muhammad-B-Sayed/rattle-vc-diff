@@ -176,7 +176,8 @@ def precedence():
         # Instruction errors wait until the window fits.
         for name, body, error in (
             ("segment", window(5, segment=(flag, 6, 0)), "InvalidWindowBounds"),
-            ("flags", b"\x07", "UnsupportedFeature"),
+            ("flags", b"\x07", "InvalidWindowBounds"),
+            ("unknown-flags", b"\x0b", "UnsupportedFeature"),
             ("partition", b"\0\x05\x05\0\0\x01\0", "InvalidWindowBounds"),
             ("section-end", b"\0\x05\x05\0\0\0\x80", "TruncatedVarint"),
             ("delta-indicator", b"\0\x02\x05\x01", "UnsupportedFeature"),
@@ -202,7 +203,7 @@ def precedence():
 
 def check(candidate, directory, case):
     try:
-        actual, _ = decode_vcdiff(case.source, case.patch, allow_cross_segment_copy=False)
+        actual, _ = decode_vcdiff(case.source, case.patch, allow_cross_segment_copy=False, profile="v02")
     except VcdiffError as exc:
         actual = exc.code
     if actual != case.expected:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the complete single-bit neighborhood of the pinned v0 patch cases."""
+"""Run the complete single-bit neighborhood of the original and extended patch cases."""
 import argparse
 from collections import Counter
 from pathlib import Path
@@ -18,14 +18,14 @@ KEEP = b"unchanged on rejection"
 def test(exe, path):
     src, patch, out = (path / name for name in ("source", "patch", "out"))
     counts = Counter()
-    for case, source, original in read_cases(BUNDLED):
+    for case, source, original in read_cases(BUNDLED, profile="v02"):
         src.write_bytes(source)
         for bit in range(8 * len(original)):
             data = bytearray(original)
             data[bit // 8] ^= 1 << (bit % 8)
             ident = f"{case['id']} bit={bit}"
             try:
-                expected, _ = decode_vcdiff(source, bytes(data), allow_cross_segment_copy=False)
+                expected, _ = decode_vcdiff(source, bytes(data), allow_cross_segment_copy=False, profile="v02")
                 result, status, diagnostic = "ok", 0, b""
             except VcdiffError as exc:
                 result, status, diagnostic = exc.code, 1, f"ERR:{exc.code}\n".encode()

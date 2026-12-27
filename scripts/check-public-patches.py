@@ -14,12 +14,16 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 import urllib.request
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from oracle.run_diff import VcdiffError, decode_vcdiff
+
 MIB = 1 << 20
 MAGIC = bytes.fromhex("d6c3c40000")
 
@@ -559,7 +563,7 @@ def expectation(case):
 
 ERRORS = {"InvalidMagic", "UnsupportedVersion", "UnsupportedFeature", "Truncated",
           "TruncatedVarint", "IntegerOverflow", "InvalidWindowBounds", "InvalidAddress",
-          "CrossSegmentCopy", "OutputTooSmall", "SizeMismatch"}
+          "CrossSegmentCopy", "OutputTooSmall", "SizeMismatch", "ChecksumMismatch"}
 
 
 def check(candidate, work, case, patch, expected):
@@ -600,6 +604,7 @@ def main():
     parser.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "rattle-public-patches")
     parser.add_argument("--csv", type=Path, help="default: CACHE/CANDIDATE.csv")
     parser.add_argument("--offline", action="store_true", help="require a populated cache")
+    parser.add_argument("--profile", choices=("v01", "v02"), default="v01")
     parser.add_argument("--project", action="store_true", help="also check separately labelled v0 projections")
     parser.add_argument("--translate", action="store_true",
                         help="include projections, xdelta3 recodes and fresh standard encodings")
@@ -625,10 +630,24 @@ def main():
             conflict = (c.suite, c.name) in CONFLICTS
             conflicts += int(conflict)
             target = sha(c.target) if c.target is not None else ""
-            wanted = expectation(c)
+            original = expectation(c)
+            wanted = original
+            # Keep all v01 projections for an identical comparison, even
+            # when the v02 program accepts the original patch directly.
+            if args.profile == "v02" and original == "UnsupportedFeature" and c.patch[4] in (0, 4):
+                if c.target is not None:
+                    if projected(c) is not None:
+                        wanted = "decode"
+                else:
+                    try:
+                        decode_vcdiff(c.source, c.patch, profile="v02")
+                    except VcdiffError as error:
+                        wanted = error.code
+                    else:
+                        raise ValueError(f"unexpected positive without a known target: {c.name}")
             variants = [("native", c)]
             if ((args.project or args.translate) and c.target is not None
-                    and wanted in ("UnsupportedFeature", "UnsupportedVersion")):
+                    and original in ("UnsupportedFeature", "UnsupportedVersion")):
                 plain = projected(c)
                 if plain is not None:
                     variants.append(("projected", replace(c, patch=plain)))

@@ -17,8 +17,8 @@ KEEP = b"keep this file unchanged on rejection"
 PROGRAMS = ("rattle-vcdiff", "rattle-vcdiff-avx2", "rattle-vcdiff-avx512")
 
 
-def fragments():
-    for case, source, patch in read_cases(BUNDLED):
+def fragments(profile="v01"):
+    for case, source, patch in read_cases(BUNDLED, profile=profile):
         for end in range(len(patch)):
             yield "prefix", f"{case['id']} cut at {end}", source, patch[:end]
         if "ok" in case["expected"]:
@@ -38,7 +38,7 @@ def updates():
         yield f"repeat {size}", old, (b"\0\xffabc" * (size // 5 + 1))[:size]
 
 
-def check(programs, folder):
+def check(programs, folder, profile="v01"):
     src, delta, out, target = (folder / n for n in ("old", "delta", "out", "new"))
     counts = Counter()
 
@@ -56,11 +56,11 @@ def check(programs, folder):
             counts[group] += 1
 
     # Cutting precisely between windows can produce a valid shorter patch.
-    for group, name, original, partial in fragments():
+    for group, name, original, partial in fragments(profile):
         src.write_bytes(original)
         delta.write_bytes(partial)
         try:
-            result, _ = decode_vcdiff(original, partial)
+            result, _ = decode_vcdiff(original, partial, profile=profile)
         except VcdiffError as e:
             apply(group + " rejected", name, None, e.code)
         else:
@@ -88,9 +88,10 @@ def check(programs, folder):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", choices=("v01", "v02"), default="v01")
     parser.add_argument("bin_dir", type=Path, help="bin directory of the extracted release")
     parser.add_argument("--avx512", action="store_true", help="include AVX-512 on a supported CPU")
     args = parser.parse_args()
     names = PROGRAMS if args.avx512 else PROGRAMS[:2]
     with tempfile.TemporaryDirectory() as tmp:
-        check([args.bin_dir.resolve() / name for name in names], Path(tmp))
+        check([args.bin_dir.resolve() / name for name in names], Path(tmp), args.profile)

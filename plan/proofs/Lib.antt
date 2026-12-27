@@ -2,6 +2,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 pub mod Tiles
 from Rattle.plan.crate.needs use push-returns-clause-track-goal, execute-loop-left-preserved-goal, execute-loop-left-preserved-2-goal, scan-loop-left-preserved-goal, scan-loop-left-preserved-2-goal
+from Rattle.plan.crate.needs use compile-returns-in_err-window-clause-exact-goal, compile-loop-left-preserved-goal
 from Prim.Native.Nat use ℕ, ◌<◌, zero, suc, ◌+◌, ◌-◌
 from Rattle.core.specs.Lemmas.Auto use with_elements
 from Rattle.format.specs.Reader use Bytes
@@ -101,3 +102,21 @@ scan-loop-left-preserved-2 ghosts known =
     let second = known.advance-end-2.ensures.step _ known.in_ok-end-2.is
         _ _ known.requires.source first.0 in
     (omega, omega, (_, second.0, grind_qf))
+
+
+-- Instantiate the source-erased window result with the precise bytes
+-- produced by the already planned prefix, even on the error branch.
+pub compile-returns-in_err-window-clause-exact {𝓁} : compile-returns-in_err-window-clause-exact-goal {𝓁}
+compile-returns-in_err-window-clause-exact ghosts known =
+    let step = known.window.ensures.exact _ known.loop-left.invariant.2 in
+    grind_qf
+
+pub compile-loop-left-preserved {𝓁} : compile-loop-left-preserved-goal {𝓁}
+compile-loop-left-preserved ghosts known =
+    let step = known.window.ensures.exact _ known.loop-left.invariant.2 in
+    let w = known.in-Some.field-0 in
+    let progress = known.window.ensures.progress w grind_qf in
+    let valid = known.window.ensures.safe w grind_qf in
+    let next = append_window ghosts.src [] known.loop-left.plan w in
+    let safe = safe_more ghosts.src known.loop-left.plan w known.loop-left.invariant.3 valid in
+    (omega, omega, grind (lengths), grind_qf, grind_qf)

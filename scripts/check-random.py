@@ -8,6 +8,7 @@ import random
 import subprocess
 import sys
 import tempfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -17,7 +18,7 @@ SIZES = (1, 2, 3, 4, 6, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129, 255, 256, 511
 KEEP = b"original contents"
 
 
-def make_window(rng, flag, original, seen):
+def make_window(rng, flag, original, seen, checked_patch=None):
     offset = rng.randrange(len(original) // 2 + 1)
     dictionary = original[offset:len(original) - rng.randrange(len(original) // 4 + 1)]
     length = len(dictionary)
@@ -99,8 +100,11 @@ def make_window(rng, flag, original, seen):
         else:
             copy(opcode - 247, 4)
             add(1)
-    window = build_window(win_ind=flag, seg_pos=offset, seg_len=length, target_len=len(target),
-                          data=bytes(data), inst=bytes(codes), addr=bytes(addrs))
+    sections = dict(win_ind=flag, seg_pos=offset, seg_len=length, target_len=len(target),
+                    data=bytes(data), inst=bytes(codes), addr=bytes(addrs))
+    if checked_patch is not None:
+        checked_patch.extend(build_window(**sections, checksum=zlib.adler32(target)))
+    window = build_window(**sections)
     return window, target
 
 
@@ -115,13 +119,17 @@ def run(args, work):
         source = rng.randbytes(rng.randrange(32768, 65536))
         target = bytearray()
         delta = bytearray.fromhex("d6c3c40000")
+        stamped = None
+        if args.checked:
+            meta = (seed % 2**64).to_bytes(8, "big")
+            stamped = bytearray(b"\xd6\xc3\xc4\0\x04\x08" + meta)
         prior = False
         for _ in range(rng.randint(1, 6)):
             flag = rng.choice([0, 1, 2] if len(target) >= 16388 else [0, 1])
             flags[flag] += 1
             prior |= flag == 2
             segment = (b"", source, target)[flag]
-            window, expected = make_window(rng, flag, segment, opcodes)
+            window, expected = make_window(rng, flag, segment, opcodes, stamped)
             target.extend(expected)
             delta.extend(window)
         patch.write_bytes(delta)
@@ -136,10 +144,12 @@ def run(args, work):
         if ref.returncode or not out.exists() or out.read_bytes() != target:
             sys.exit(f"seed {seed}, reference {cmd[0]} disagreed: {ref.stderr[:180]!r}")
         references[cmd[0].name] += 1
+        if stamped is not None:
+            patch.write_bytes(stamped)
         for name in ("scalar", "avx2", "avx512"):
             for short in (1, 0):
                 out.write_bytes(KEEP)
-                proc = subprocess.run([ROOT / "build/verified" / name, src, patch, out,
+                proc = subprocess.run([args.bin_dir / name, src, patch, out,
                                        str(len(target) - short)], capture_output=True, timeout=15)
                 error = b"ERR:OutputTooSmall\n" if short else b""
                 if (proc.returncode != short or proc.stdout or proc.stderr != error
@@ -153,6 +163,8 @@ def run(args, work):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bin-dir", type=Path, default=ROOT / "build/verified")
+    parser.add_argument("--checked", action="store_true", help="add application metadata and window checksums after reference decoding")
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--cases", type=int, default=4096)
     parser.add_argument("--start", type=int, default=0)

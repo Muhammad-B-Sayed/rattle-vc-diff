@@ -1,6 +1,7 @@
 #![targets("x86_64-linux")]
 
 mod dense;
+mod scatter;
 mod driver;
 const WIDTH: usize = 0;
 use decoder::decode;

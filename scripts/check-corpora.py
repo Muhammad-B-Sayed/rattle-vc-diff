@@ -136,7 +136,7 @@ def encode(method, source, target, patch, release):
     return src
 
 
-def check(group, name, directory, rows, keep_pairs):
+def check(group, name, directory, rows, keep_pairs, bin_dir):
     source, target, patch, out = [directory / n for n in ("source", "target", "patch", "output")]
     methods = ["xdelta3"]
     if group not in PAIRS:
@@ -160,7 +160,7 @@ def check(group, name, directory, rows, keep_pairs):
         run("cmp", "--", target, out)
         out.unlink()
         for variant in BUILDS:
-            run(BUILD / "verified" / variant, src, patch, out, str(size))
+            run(bin_dir / variant, src, patch, out, str(size))
             run("cmp", "--", target, out)
             out.unlink()
         rows.writerow([group, name, method, src.stat().st_size, patch.stat().st_size, size,
@@ -174,6 +174,7 @@ def check(group, name, directory, rows, keep_pairs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bin-dir", type=Path, default=BUILD / "verified")
     parser.add_argument("--cache", required=True, type=Path)
     parser.add_argument("--work-dir", type=Path, help="scratch directory, default is --cache")
     parser.add_argument("--fetch", action="store_true", help="download missing pinned archives")
@@ -196,7 +197,7 @@ def main():
             for group in args.groups:
                 for name in files(args, group, directory / "source", directory / "target"):
                     print(group, name, flush=True)
-                    check(group, name, directory, rows, args.keep_pairs)
+                    check(group, name, directory, rows, args.keep_pairs, args.bin_dir)
                     f.flush()
         with args.output.open("xb") as out, (directory / "results").open("rb") as source:
             shutil.copyfileobj(source, out)
