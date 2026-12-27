@@ -1,0 +1,5 @@
+case,program,status,samples,warmup_ms,median_ms,p95_ms
+pairs,rattle,ok,200,1.534099,1.4923009999999999,1.686073
+pairs,lotlab,ok,200,2.117219,2.1363054999999997,2.495998
+pairs,retroarch,ok,200,1.730797,1.572791,1.783476
+pairs,zaza,ok,200,1.561911,1.6678245,1.888832

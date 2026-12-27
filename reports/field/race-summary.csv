@@ -1,0 +1,121 @@
+case,program,status,samples,warmup_ms,median_ms,p95_ms
+small,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+small,rattle,ok,20,0.975043,0.849959,1.00015
+small,lotlab,ok,20,1.724976,1.5013429999999999,1.622104
+small,ladxhd,ok,20,2.763879,2.641891,3.027492
+small,lantern,ok,20,3.386333,3.44125,3.805737
+small,gow-files,ok,20,2.175859,2.0106349999999997,2.165861
+edits,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+edits,rattle,ok,20,3.693257,3.8940875,4.351217
+edits,lotlab,ok,20,6.992306,7.2321545,7.79601
+edits,ladxhd,ok,20,15.735828,15.9290635,16.629419
+edits,lantern,ok,20,20.842147,20.57375,21.45862
+edits,gow-files,ok,20,10.150022,10.3313305,11.000403
+fixed,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+fixed,rattle,ok,20,3.549037,3.920071,4.090239
+fixed,lotlab,ok,20,7.830694,7.196222000000001,7.494776
+fixed,ladxhd,ok,20,15.24494,15.897655499999999,16.663783
+fixed,lantern,ok,20,20.707686,20.5254,22.080333
+fixed,gow-files,ok,20,10.160912,10.223358999999999,10.619821
+overlap,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+overlap,rattle,ok,20,2.996483,2.6918990000000003,2.94116
+overlap,lotlab,ok,20,9.826636,10.588903,11.194906
+overlap,ladxhd,ok,20,14.196629,14.4267895,14.779759
+overlap,lantern,ok,20,14.503462,14.300047500000002,14.786903
+overlap,gow-files,ok,20,9.530043,9.9217945,10.153558
+partial,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+partial,rattle,ok,20,0.558535,0.5467425,0.605893
+partial,lotlab,ok,20,1.036048,0.883427,0.933686
+partial,ladxhd,ok,20,4.191649,4.524612,4.798764
+partial,lantern,ok,20,4.832588,4.740104499999999,5.154348
+partial,gow-files,ok,20,1.288279,1.2519265000000002,1.387024
+mixed,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+mixed,rattle,ok,20,3.227466,3.019097,3.361936
+mixed,lotlab,ok,20,6.678861,6.517268,7.00498
+mixed,ladxhd,ok,20,17.757238,18.1974355,19.616966
+mixed,lantern,ok,20,20.38886,20.4026,20.924872
+mixed,gow-files,ok,20,10.097473,10.3881575,11.067498
+large,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+large,rattle,ok,20,12.664805,13.088602,13.979643
+large,lotlab,ok,20,17.925913,18.1152175,18.938667
+large,ladxhd,ok,20,59.700696,60.076209000000006,64.600451
+large,lantern,ok,20,79.474606,77.785082,79.481439
+large,gow-files,ok,20,35.025671,35.027390499999996,37.530045
+scatter,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+scatter,rattle,ok,20,5.44861,5.126737,5.664774
+scatter,lotlab,ok,20,8.210124,8.7192355,8.916285
+scatter,ladxhd,ok,20,16.126067,17.0033635,17.814986
+scatter,lantern,ok,20,21.65134,21.8010705,22.90751
+scatter,gow-files,ok,20,11.529653,10.9276305,11.644807
+history,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+history,rattle,ok,20,3.232215,3.150647,3.49151
+history,lotlab,ok,20,6.196698,6.44357,6.764872
+history,ladxhd,ok,20,20.766395,20.565309499999998,21.156185
+history,lantern,ok,20,21.189216,20.405625999999998,20.751548
+history,gow-files,ok,20,13.741217,12.954527,13.834262
+literal,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+literal,rattle,ok,20,3.757898,3.7207985,4.009359
+literal,lotlab,ok,20,7.270737,7.015871000000001,7.572892
+literal,ladxhd,ok,20,12.090731,12.879605999999999,13.484567
+literal,lantern,ok,20,12.231935,12.8150455,13.834071
+literal,gow-files,ok,20,10.366807,10.3203005,10.803585
+dense,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+dense,rattle,ok,20,0.855871,0.7746435,0.918888
+dense,lotlab,ok,20,1.636791,1.8559809999999999,2.099267
+dense,ladxhd,ok,20,2.226955,2.2081745,2.594993
+dense,lantern,ok,20,1.873524,2.0439475,2.271729
+dense,gow-files,ok,20,1.779599,1.8956300000000001,2.124012
+sqlite,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+sqlite,rattle,ok,20,5.069741,5.2931685,5.791981
+sqlite,lotlab,ok,20,7.954105,7.786872,8.299812
+sqlite,ladxhd,ok,20,21.517721,21.019894999999998,21.590526
+sqlite,lantern,ok,20,26.685385,26.5333405,27.374824
+sqlite,gow-files,ok,20,14.622606,14.761700999999999,15.383088
+sqlite-zip,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+sqlite-zip,rattle,ok,20,2.381694,2.474788,2.58283
+sqlite-zip,lotlab,ok,20,3.217757,3.2488505,3.6739
+sqlite-zip,ladxhd,ok,20,7.791551,7.40884,7.882972
+sqlite-zip,lantern,ok,20,8.189605,7.5538065,7.975856
+sqlite-zip,gow-files,ok,20,5.369441,5.9073720000000005,6.455362
+pairs,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+pairs,rattle,ok,20,1.253074,1.567847,1.730367
+pairs,lotlab,ok,20,2.530974,2.228598,2.577309
+pairs,ladxhd,ok,20,2.461994,2.625019,2.931853
+pairs,lantern,ok,20,2.697394,2.7582685,3.220513
+pairs,gow-files,ok,20,2.304269,2.3258295,2.712092
+interior,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+interior,rattle,ok,20,3.380332,3.35535,3.778576
+interior,lotlab,ok,20,6.274093,6.4004545,6.90888
+interior,ladxhd,ok,20,20.699631,21.215515500000002,22.36749
+interior,lantern,ok,20,21.39972,21.356289,22.294063
+interior,gow-files,ok,20,12.634498,13.284368,13.713135
+scatter-back,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+scatter-back,rattle,ok,20,5.557383,5.1481925,5.558846
+scatter-back,lotlab,ok,20,8.878764,8.908279499999999,9.511749
+scatter-back,ladxhd,ok,20,17.148589,16.996605000000002,17.680504
+scatter-back,lantern,ok,20,22.529713,22.162616999999997,23.036311
+scatter-back,gow-files,ok,20,10.721891,10.935962,11.439953
+make,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+make,rattle,ok,20,6.27227,6.134102,6.400149
+make,lotlab,ok,20,10.268844,9.6423575,10.117843
+make,ladxhd,ok,20,23.414257,23.009325500000003,24.060917
+make,lantern,ok,20,28.225175,27.5376285,28.060256
+make,gow-files,ok,20,16.211958,15.6730605,16.545402
+make-old,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+make-old,rattle,ok,20,7.347059,7.282494,7.594693
+make-old,lotlab,ok,20,12.558616,12.674032,13.48044
+make-old,ladxhd,ok,20,25.842569,25.687683999999997,26.740598
+make-old,lantern,ok,20,29.161455,29.6611495,30.850184
+make-old,gow-files,ok,20,17.727343,18.129019,18.814826
+jq,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+jq,rattle,ok,20,4.781783,4.274344,4.9087
+jq,lotlab,ok,20,6.768528,7.3344065,7.89264
+jq,ladxhd,ok,20,9.962391,10.284552999999999,11.401061
+jq,lantern,ok,20,9.93529,9.967135,10.720759
+jq,gow-files,ok,20,7.516407,7.5800905,8.054182
+curl,multigalaxy,"exit -6 thread 'main' panicked at multigalaxy.rs:9:45: called `Result::unwrap()` on an `Err` value: ""restricted profile requires a source segment"" note: run with `RUST_BACKTRACE=1` environment variable to display",0,,,
+curl,rattle,ok,20,14.20771,14.6955025,15.35763
+curl,lotlab,ok,20,17.203233,17.7325065,18.717484
+curl,ladxhd,ok,20,56.522243,57.7276275,62.094905
+curl,lantern,ok,20,69.585724,71.0156335,72.859827
+curl,gow-files,ok,20,39.523603,39.3156455,40.291941

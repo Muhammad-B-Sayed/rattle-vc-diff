@@ -74,7 +74,7 @@ The [20-patch benchmark](reports/rc1/README.md#twenty-patches) covers a mix of s
 
 The December 2026 tests ran on a Ryzen 9 8945HS under Linux with files already in the operating system's cache. Each of the four comparisons above used 20 timed runs per tool per patch. The overall speed ratio is the geometric mean of the 20 ratios of median times. That gives a small patch the same weight as a large one.
 
-The [wider comparison](reports/rc1/README.md#wider-field) covered 26 rival configurations in two groups. A program had to produce the correct output to qualify on a given input. Rattle VCDIFF had the lowest median time on all 20 inputs in both groups.
+The [original comparison](reports/rc1/README.md#wider-field) covered 26 rival configurations. [Five more decoders](reports/field/README.md) brought the total to 31. Only correct results counted toward the timing for each patch. Rattle VCDIFF had the lowest median time on all 20 patches.
 
 Results depend on the machine and settings. On the Go update, [disabling large memory pages](reports/rc1/README.md#where-the-result-changes) gave Lotlab a small lead. Rattle VCDIFF can use more CPU time and memory to finish sooner.
 
