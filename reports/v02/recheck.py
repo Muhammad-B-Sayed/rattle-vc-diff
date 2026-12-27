@@ -83,7 +83,8 @@ def check(base, *, progress=False):
                 f"Unexpected accepted original count for {program}")
     if progress:
         check_progress(base, pins["scalar"])
-        return
+        if base.name == "r3":
+            return
     with tempfile.TemporaryDirectory() as scratch:
         work = Path(scratch)
         cli = unpack(data / "cli.tar.gz", work / "cli")
@@ -100,9 +101,26 @@ def check(base, *, progress=False):
         print("See cli-coverage.txt for missing comparisons and refused patches.")
         if base == HERE:
             check_library(work)
-        else:
+        elif not progress:
             check_tables(base, csv_path, cases)
-    check_short(data / "short", pins)
+        else:
+            with csv_path.open() as stream:
+                records = list(csv.DictReader(stream))
+            expected = {(name, "checked", policy, "tmpfs", "warm", program)
+                        for name in cases if name.startswith("inputs/")
+                        for policy in ("allowed", "off")
+                        for program in ("rattle", "lotlab-rust", "xdelta3", "hpatchz")}
+            expected.update((name, "plain", "allowed", "disk", "cold", program)
+                            for name in ("pairs/go", "pairs/linux6")
+                            for program in ("rattle", "lotlab-rust"))
+            keys = ("case", "format", "pages", "storage", "cache", "program")
+            require({tuple(r[k] for k in keys) for r in records} == expected
+                    and len(records) == len(expected) and all(r["status"] == "ok"
+                    and r["affinity"] == "normal"
+                    and int(r["rounds"]) == (5 if r["cache"] == "warm" else 3) for r in records),
+                    "Unexpected checked or cold series")
+    if not progress:
+        check_short(data / "short", pins)
 
 
 def check_logs(checks, pins, progress):
@@ -112,17 +130,20 @@ def check_logs(checks, pins, progress):
                  "Passed 11488 single-bit changes ", "788 file checks passed"):
         require(sum(x.startswith(line) for x in proof) == len(pins), f"Missing test result: {line}")
     if progress:
+        current = checks.parent.name == "r4"
+        file_count = 45 if current else 33
         files = (checks / "files.txt").read_text().splitlines()
         for name in pins:
-            require(f"{name} passed 33 block, pipeline and error checks on up to 3 CPUs" in files,
+            require(f"{name} passed {file_count} block, pipeline and error checks on up to 3 CPUs" in files,
                     f"Missing block tests for {name}")
         for expected in ("Passed 19 dense window checks", "Passed 62 file boundary checks",
                          "65 GiB: preserved previous file when one byte short, verified 69,793,218,560 streamed bytes."):
             require(sum(x.startswith(expected) for x in files) == len(pins), f"Missing checks: {expected}")
         mutants = (checks / "mutations.txt").read_text().splitlines()
-        require(sum(x.startswith("rejected ") for x in mutants) == 16 and
+        require(sum(x.startswith("rejected ") for x in mutants) == (17 if current else 16) and
+                (not current or "rejected lost suffix in file tests" in mutants) and
                 any(x.startswith("rejected stripes error: .history_span.") for x in mutants),
-                "Unexpected R3 mutation results")
+                "Unexpected mutation results")
     else:
         check_r2_logs(checks, pins)
     random = (checks / "random.txt").read_text()
@@ -227,14 +248,22 @@ def check_progress(base, sha):
     from matrix.common import inventory
     from statistics import geometric_mean
     data = base / "evidence"
+    required = {"small", "medium"}
+    if base.name == "r4":
+        required.update({"intel", "disk", "gcc", "linux5", "linux6"})
+    require({d.name for d in data.iterdir() if d.is_dir()} == required, "Missing or unexpected paired series")
     groups = {}
     machine = {}
-    for directory in sorted(data.iterdir()):
-        if not (directory / "runs.jsonl.gz").is_file():
-            continue
+    release_times = {}
+    for directory in sorted(data / name for name in required):
         subprocess.run([sys.executable, "-B", ROOT / "benchmarks/progress/run.py",
                         "--check", directory, "--sha256", sha], check=True, stdout=subprocess.DEVNULL)
         meta = json.loads((directory / "manifest.json").read_text())
+        is_intel = directory.name == "intel"
+        require(("12500H" if is_intel else "8945HS") in meta["model"]
+                and meta["storage"] == ("disk" if directory.name == "disk" else "tmpfs")
+                and meta["cpus"] == ([0, 1, 2] if is_intel else [6, 7, 8])
+                and meta["single"] == meta["cpus"][0], "Unexpected paired machine or CPU mask")
         host = meta["host"]
         identity = [meta[x] for x in ("model", "kernel", "cpus", "single", "policy", "timer")]
         require(machine.setdefault(host, identity) == identity, "Changed host settings")
@@ -246,7 +275,11 @@ def check_progress(base, sha):
                 group = groups.setdefault(key, {})
                 require(row["case"] not in group, "Duplicate case across paired series")
                 group[row["case"]] = float(row["ratio_to_candidate"])
-    require(groups, "No paired data")
+                if (row["case"].startswith("pairs/") and row["storage"] == "tmpfs"
+                        and row["pages"] == "allowed" and row["affinity"] == "normal"):
+                    release_times.setdefault(row["case"], {})[row["program"]] = row
+    require(any("8945HS" in spec[0] for spec in machine.values()), "Missing AMD results")
+    require(any(k[1] == "tmpfs" for k in groups), "Missing memory-backed results")
     known = set(inventory())
     small = {case for case in known if case.startswith("inputs/")}
     medium = {"pairs/" + n for n in ("curl", "postgresql", "ffmpeg", "tensorflow", "go")}
@@ -270,6 +303,34 @@ def check_progress(base, sha):
                              f"{geometric_mean(ratios):.5f}"])
     require(report.getvalue() == (base / "scores.csv").read_text(), "Paired scores differ")
     print(f"Verified paired results on {len(machine)} host(s)")
+    if base.name == "r4":
+        check_r4_tables(base, machine, groups, release_times)
+
+
+def check_r4_tables(base, machine, groups, release_times):
+    from statistics import geometric_mean
+    lines = (base / "README.md").read_text().splitlines()
+    for host, storage, pages, affinity, baseline in groups:
+        if baseline != "candidate":
+            continue
+        cpu = "three CPUs" if affinity == "normal" else "one CPU"
+        hardware = "Intel" if "12500H" in machine[host][0] else "AMD"
+        if storage == "disk":
+            hardware += ", disk"
+        fields = [f"{hardware}, {cpu}, pages {pages}"]
+        for name in ("v1", "r2", "lotlab"):
+            values = groups[host, storage, pages, affinity, name]
+            ratios = [values[c] for c in sorted(values)]
+            fields += [f"{geometric_mean(ratios):.3f}×", f"{sum(r > 1 for r in ratios)}/{len(ratios)}"]
+        require("| " + " | ".join(fields) + " |" in lines, f"Wrong speed row for {fields[0]}")
+    for name in ("curl", "FFmpeg", "PostgreSQL", "TensorFlow", "Go", "GCC", "Linux 5", "Linux 6"):
+        runs = release_times["pairs/" + name.lower().replace(" ", "")]
+        fields = [name]
+        fields.extend(f"{float(runs[n]['median_ms']):,.1f}" for n in ("v1", "r2", "candidate", "lotlab"))
+        fields.extend(f"{float(runs[n]['cpu_ms']):,.1f}" for n in ("candidate", "lotlab"))
+        fields.append(f"{float(runs['candidate']['peak_rss_KiB']) / 1024:.1f}")
+        require("| " + " | ".join(fields) + " |" in lines, f"Wrong release row for {name}")
+    print("Verified R4 speed and release tables")
 
 
 def check_library(work):
@@ -316,5 +377,6 @@ if __name__ == "__main__":
     for name, folder in (("R1", HERE), ("R2", HERE / "r2")):
         print(name)
         check(folder)
-    print("R3")
-    check(HERE / "r3", progress=True)
+    for label in ("r3", "r4"):
+        print(label.upper())
+        check(HERE / label, progress=True)

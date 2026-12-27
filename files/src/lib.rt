@@ -565,16 +565,25 @@ fn buffered(windows: &[Window<'_>]) -> bool {
 #[inline(never)]
 #[unconfined]
 fn history(src: &File, out: &mut File, w: &Window<'_>, buf: &mut Vec<u8>, tile: &mut Vec<u8>) -> io::Result<()> {
-    // No future instruction can read bytes produced by the last operation.
-    // A long final COPY can go straight to the writer from its original seed.
+    // A suffix with no backward copies needs no target history. Stream
+    // the final long repetition and the independent suffix directly.
     let mut parts = w.parts.as_slice();
     let mut needed = w.size;
     let mut tail = None;
-    if let [prefix @ .., Part::Back(d, n)] = parts {
-        if *n >= 32768 && *n <= needed {
-            needed -= *n;
-            tail = Some((*d, *n));
-            parts = prefix;
+    let mut cut = parts.len();
+    let mut end = needed;
+    while cut > 0 {
+        cut -= 1;
+        if cut >= parts.len() { return Err(Error::from(ErrorKind::InvalidData)); }
+        let part = parts[cut];
+        end = end.checked_sub(size_of_part(part)).ok_or(Error::from(ErrorKind::InvalidData))?;
+        if let Part::Back(d, n) = part {
+            if n >= 32768 {
+                needed = end;
+                tail = Some((d, n, &parts[cut + 1..]));
+                parts = &parts[..cut];
+            }
+            break;
         }
     }
     if needed > buf.len() {
@@ -583,11 +592,12 @@ fn history(src: &File, out: &mut File, w: &Window<'_>, buf: &mut Vec<u8>, tile: 
     if needed > buf.len() { return Err(Error::from(ErrorKind::InvalidData)); }
     populate(src, w, parts, &mut buf[..needed], None)?;
     out.write_all(&buf[..needed])?;
-    if let Some((d, n)) = tail {
+    if let Some((d, n, suffix)) = tail {
         if d == 0 || d > needed {
             return Err(Error::from(ErrorKind::InvalidData));
         }
         repeat(out, &buf[needed - d..needed], n, tile)?;
+        gather(src, out, w, suffix, buf, false)?;
     }
     Ok(())
 }

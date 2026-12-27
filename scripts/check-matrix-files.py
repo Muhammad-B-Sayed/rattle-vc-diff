@@ -47,7 +47,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT / "build/v02")
     parser.add_argument("--bin-dir", type=Path, default=ROOT / "build/v02/verified")
-    parser.add_argument("--hashes", type=Path, default=ROOT / "reports/v02/r3/builds.sha256")
+    parser.add_argument("--hashes", type=Path, default=ROOT / "reports/v02/r4/builds.sha256")
     parser.add_argument("--variants", nargs="+", choices=("scalar", "avx2", "avx512"), default=["scalar", "avx2"])
     parser.add_argument("--cases", nargs="+", choices=inventory(), default=list(inventory()))
     parser.add_argument("--formats", nargs="+", choices=("plain", "checked", "xdelta"), default=["plain", "checked"])

@@ -93,7 +93,7 @@ Keep `-S none`. The pinned xdelta3 encoder can otherwise add LZMA compression. T
 
 ## Performance
 
-These results describe the released Linux 0.1.0 binaries. The [0.2 test report](reports/v02/r2/README.md) covers both memory page settings, cold file reads and CPU time. The [benchmark protocol](benchmarks/matrix/README.md) explains how to reproduce the tests.
+These results describe the released Linux 0.1.0 binaries. The [0.2 test report](reports/v02/r4/README.md) covers both memory page settings, cold file reads and CPU time. The [benchmark protocol](benchmarks/matrix/README.md) explains how to reproduce the tests.
 
 Rattle VCDIFF applied a **45 MB patch** to the Go 1.19.2 archive and rebuilt the **469 MB** Go 1.19.3 archive in **190 ms**. Lotlab rxdelta took 250 ms, xdelta3 took 401 ms and Google Open-VCDIFF took 1,331 ms. All four produced identical files. These are [median times over five runs](reports/rc1/README.md#eight-software-updates).
 
@@ -121,11 +121,11 @@ Results depend on the machine and settings. On the Go update, [disabling large m
 
 ### Linux 0.2 development results
 
-On a Ryzen 9 8945HS, [the second build](reports/v02/r2/README.md) beat Lotlab on all 20 patches and eight release updates with large memory pages allowed. With large pages disabled, it won 17 of 20 and six of eight. Both tests used cached files, memory-backed output and up to three logical CPUs.
+The [fourth build](reports/v02/r4/README.md) ran against 0.1.0, the second development build and Lotlab on the same machine. On eight release updates, its geometric mean speed relative to 0.1.0 was **1.15×** with normal memory settings and **1.52×** with large pages disabled. It rebuilt Linux 5 in 788 ms, down from 1,332 ms, while peak resident memory fell from 1,300 MiB to 180 MiB.
 
-The Go update shows the tradeoff. Rattle finished in 182 ms and used 35 MiB of peak memory. Lotlab finished in 300 ms and used 495 MiB. Rattle used 329 ms of total CPU time across workers, compared with 298 ms for Lotlab. These figures use the normal page policy.
+Across all 28 patches, the gains over 0.1.0 were smaller, at 1.05× and 1.20× respectively. The fourth build beat Lotlab on all 28 under both memory policies. These runs used cached inputs, memory-backed output and up to three logical CPUs on a Ryzen 9 8945HS.
 
-[Earlier tests on an Intel PC](reports/v02/README.md#file-benchmarks) used the first build under WSL2. Memory pressure limited that run to three of the eight release updates. The Mac and Windows [checks on the second build](reports/v02/r2/checks/other-hosts.md) tested Linux compatibility only.
+The lead depends on the workload. With one CPU and large pages disabled, Lotlab won seven of the 28 AMD tests. On a Core i5-12500H running Linux through WSL2, the new build and 0.1.0 were effectively tied across 20 smaller patches with normal memory settings and three CPUs. See the [scores](reports/v02/r4/scores.csv) and [test procedure](reports/v02/r4/reproduce.md).
 
 ## What the proofs cover
 
@@ -139,7 +139,7 @@ The file tool can skip unused parts of the old file and process up to four indep
 
 Each 0.1.0 Linux executable passed 9,023 checks and rebuilt a 65 GiB file that matched the expected output byte for byte. The [verification report](docs/verification.md#release-candidate-1) covers damaged patches, output limits and tests of the Linux binaries on Windows via WSL2 and on an Apple Silicon Mac via a Linux virtual machine.
 
-Each Linux 0.2 candidate executable also passed the 65 GiB test. The [second build](reports/v02/r2/README.md#what-passed) passed 98,304 randomized checks across the three programs. The extracted package passed another 28,500 checks.
+Each Linux 0.2 candidate executable also passed the 65 GiB test. The [fourth build](reports/v02/r4/README.md#verified-output) passed 98,304 randomized checks across the three programs. The extracted package passed another 28,500 checks.
 
 Run these commands from the repository root to check both sets of timings and test both patch profiles.
 

@@ -1,0 +1,30 @@
+Verified 42 cells on 1 host(s), 0 excluded compatibility probes
+gap 1 dd92e1c7a82868fb: below strict coverage for cold NVMe pairs/go
+gap 1 dd92e1c7a82868fb: below strict coverage for cold NVMe pairs/linux6
+gap 28 dd92e1c7a82868fb: below strict coverage for warm checked/allowed/normal/disk
+gap 28 dd92e1c7a82868fb: below strict coverage for warm checked/allowed/normal/tmpfs
+gap 28 dd92e1c7a82868fb: below strict coverage for warm checked/allowed/single/disk
+gap 28 dd92e1c7a82868fb: below strict coverage for warm checked/allowed/single/tmpfs
+gap 28 dd92e1c7a82868fb: below strict coverage for warm checked/off/normal/disk
+gap 28 dd92e1c7a82868fb: below strict coverage for warm checked/off/normal/tmpfs
+gap 28 dd92e1c7a82868fb: below strict coverage for warm checked/off/single/disk
+gap 28 dd92e1c7a82868fb: below strict coverage for warm checked/off/single/tmpfs
+gap 28 dd92e1c7a82868fb: below strict coverage for warm plain/allowed/normal/disk
+gap 28 dd92e1c7a82868fb: below strict coverage for warm plain/allowed/normal/tmpfs
+gap 28 dd92e1c7a82868fb: below strict coverage for warm plain/allowed/single/disk
+gap 28 dd92e1c7a82868fb: below strict coverage for warm plain/allowed/single/tmpfs
+gap 28 dd92e1c7a82868fb: below strict coverage for warm plain/off/normal/disk
+gap 28 dd92e1c7a82868fb: below strict coverage for warm plain/off/normal/tmpfs
+gap 28 dd92e1c7a82868fb: below strict coverage for warm plain/off/single/disk
+gap 28 dd92e1c7a82868fb: below strict coverage for warm plain/off/single/tmpfs
+gap 28 dd92e1c7a82868fb: below strict coverage for warm xdelta/allowed/normal/disk
+gap 28 dd92e1c7a82868fb: below strict coverage for warm xdelta/allowed/normal/tmpfs
+gap 28 dd92e1c7a82868fb: below strict coverage for warm xdelta/allowed/single/disk
+gap 28 dd92e1c7a82868fb: below strict coverage for warm xdelta/allowed/single/tmpfs
+gap 28 dd92e1c7a82868fb: below strict coverage for warm xdelta/off/normal/disk
+gap 28 dd92e1c7a82868fb: below strict coverage for warm xdelta/off/normal/tmpfs
+gap 28 dd92e1c7a82868fb: below strict coverage for warm xdelta/off/single/disk
+gap 28 dd92e1c7a82868fb: below strict coverage for warm xdelta/off/single/tmpfs
+gap 42 missing required comparisons
+gap 1 need two Linux hosts with distinct CPU models
+Coverage incomplete

@@ -1,6 +1,6 @@
 # Repeat the Linux R3 checks
 
-Use a Linux x86-64 host and the [pinned toolchain](../../../docs/build.md). AVX-512 verification needs a processor with all the extensions listed there. Run from the repository root. The 65 GiB check streams bytes through a comparator and needs no 65 GiB output file.
+Use commit `5fd90e0` for this earlier build. Use a Linux x86-64 host and the [pinned toolchain](../../../docs/build.md). AVX-512 verification needs a processor with all the extensions listed there. Run from the repository root. The 65 GiB check streams bytes through a comparator and needs no 65 GiB output file.
 
 ```bash
 ./scripts/verify.sh --avx512

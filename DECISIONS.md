@@ -24,3 +24,4 @@
 | D20 | Read ahead on the new portion of large, sliding dictionaries. | Short, scattered requests were expensive when files started on disk. Keep the read hints separate from the checked reads, and skip hints for tiny outputs or oversized ranges. |
 | D21 | Reuse blocks of an exclusively created output as target history on ordinary pages. | Avoid faulting in a whole window up front. Only the flushed prefix is readable. Use full windows for existing destinations and checksum verification. |
 | D22 | Give large planned updates one ordered writer on two or three available CPUs. | Alternating buffers let the next window decode during a write. A single writer owns the destination cursor, including direct file transfers. |
+| D23 | Stop materializing a window at the last long target repetition only when the suffix is independent of earlier output. | A few trailing edits should not require a second large buffer. A later target copy still requires the original history. |

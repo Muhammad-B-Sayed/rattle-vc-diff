@@ -10,6 +10,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -126,7 +127,7 @@ def run(binary, work):
         if n > len(cpus):
             continue
         for literal in (4096, 3 * MIB + 113):
-            boundary = (MIB // 4 if literal > 3 * MIB else 2 * MIB) // n
+            boundary = (MIB // 8 if literal > 3 * MIB else 1536 * 1024) // n
             windows, expected = [], hashlib.sha256()
             for i in range(3):
                 body, answer = block_window(data, i, literal, boundary)
@@ -140,6 +141,42 @@ def run(binary, work):
             patch.write_bytes(MAGIC + b"".join(windows))
             for existing in (False, True):
                 check(n, ORDINARY, None, existing=existing, error=True)
+
+    # A long backward copy can be followed by arbitrary operations that
+    # do not read the target. A later backward copy changes that decision.
+    for length in (32767, 32768, 32769, MIB + 81):
+        seed = data[837:896]
+        answer = seed + (seed * (length // len(seed) + 1))[:length]
+        codes = b"\x13" + var(len(seed)) + b"\x13" + var(length)
+        addresses = var(837) + var(len(data))
+        # ADD and repeat a literal, RUN, two source reads and an empty ADD.
+        codes += b"\x04\x13" + var(35) + b"\x00" + var(23)
+        addresses += var(len(data) + len(answer))
+        answer += b"end" + (b"end" * 12)[:35] + b"!" * 23
+        for pos, count in ((437, 13), (3317, 65537)):
+            codes += b"\x13" + var(count)
+            addresses += var(pos)
+            answer += data[pos:pos + count]
+        codes += b"\x01\x00"
+        for later in (False, True):
+            if later:
+                codes += b"\x13" + var(21)
+                addresses += var(len(data) + 451)
+                answer += answer[451:472]
+            patch.write_bytes(MAGIC + build_window(
+                win_ind=1, seg_len=len(data), seg_pos=0, target_len=len(answer),
+                data=b"end!", inst=codes, addr=addresses))
+            check(1, ORDINARY, hashlib.sha256(answer).digest(), existing=later)
+
+    # A single instruction-heavy window takes the ordinary memory decoder.
+    copies = MIB // 2
+    expected_bytes = data[14:18] * copies
+    for checksum in (None, zlib.adler32(expected_bytes)):
+        patch.write_bytes(MAGIC + build_window(
+            win_ind=1, seg_len=len(data), seg_pos=0, target_len=len(expected_bytes),
+            data=b"", inst=b"\x14" * copies, addr=var(14) * copies, checksum=checksum))
+        for existing in (False, True):
+            check(1, ORDINARY, hashlib.sha256(expected_bytes).digest(), existing=existing)
 
     # At exactly twice the source size plus one, integer division still
     # admits the file. An existing output is opened write-only. It must

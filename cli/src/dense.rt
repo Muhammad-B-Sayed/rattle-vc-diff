@@ -206,7 +206,7 @@ fn batches(mut input: Input<'_>, mut jobs: &[Job<'_>], size: usize, out: Option<
             total = total.saturating_add(j.size);
             encoded = encoded.saturating_add(j.delta.len());
         }
-        let compact = if encoded > total / 2 { MIB / 4 } else { 2 * MIB };
+        let compact = if encoded > total / 2 { MIB / 8 } else { 1536 * 1024 };
         let (mut buf, use_blocks) = files::probe_buffer(cap, compact);
         if use_blocks {
             let count = if total >= 16 * MIB && let Ok(cpus) = thread::available_parallelism() {
@@ -296,6 +296,11 @@ pub fn apply(input: &mut fs::File, patch: &[u8], declared: usize, output: &OsStr
     let Ok(body) = format::header(patch) else { return Ok(Outcome::Skip); };
     let Ok(list) = jobs(body, declared) else { return Ok(Outcome::Skip); };
     let slice = list.as_slice();
+    // A dense single window with a small dictionary cannot amortize
+    // the deferred read queue or a split across workers.
+    if slice.len() == 1 && size <= 16 * MIB && slice[0].cost > declared / 16 {
+        return Ok(Outcome::Skip);
+    }
     let mut cost: usize = 0;
     let mut checked = false;
     for job in slice {

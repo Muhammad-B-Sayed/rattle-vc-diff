@@ -78,6 +78,18 @@ def check_queue(work):
         sys.exit(f"wrong runtime mutation outcome: {result.stderr[-500:]}")
     print("rejected unchecked scatter result in file tests", flush=True)
 
+    # The file executor must emit independent operations after a repeat.
+    path.write_bytes((ROOT / "cli/src/scatter.rt").read_bytes())
+    file = folder / "files/src/lib.rt"
+    file.write_text(change(file.read_text(), "gather(src, out, w, suffix, buf, false)?;",
+                          "gather(src, out, w, &suffix[..0], buf, false)?;"))
+    verify(label)
+    blocks = [sys.executable, "-B", ROOT / "scripts/check-blocks.py", "--candidate", program]
+    result = subprocess.run(blocks, cwd=ROOT, text=True, capture_output=True)
+    if result.returncode != 1 or "block check" not in result.stderr or "exit 0" not in result.stderr:
+        sys.exit(f"wrong suffix mutation outcome: {result.stderr[-500:]}")
+    print("rejected lost suffix in file tests", flush=True)
+
 
 def exercise(work):
     for directory, edits in CHANGES.items():

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "start": 1798361460664424316,
+  "arch": "x86_64",
+  "model": "AMD Ryzen 9 8945HS w/ Radeon 780M Graphics",
+  "kernel": "7.3.10-6-omarchy",
+  "host": "dd92e1c7a82868fb",
+  "page_size": 4096,
+  "policy": "always [madvise] never",
+  "nice": 15,
+  "guarded": true,
+  "filesystem": "tmpfs",
+  "storage": "tmpfs",
+  "programs": {
+    "v1": "4a8e1824a8af5a8001e3a980df1c1389837de758a23a6d3d891e17cbd43fa243",
+    "r2": "53630b265cdee82a5a3bbb0ec28e4bc7c893703add3e321ec25b28017c6be51d",
+    "candidate": "1cb53bfb1a158d1b63a73868aed0868f04ee74e87f7566f3ef783797a3ad99aa",
+    "lotlab": "a946a9e60d08b395ac9a37a7099de10dd6e0d2d62a5857610ce7866290cdc78e"
+  },
+  "timer": "10e07e84eca8e0abea0e06756df73ec7feb39375d823979838fff62524550eee",
+  "release_limit": 2147483648,
+  "cpus": [
+    6,
+    7,
+    8
+  ],
+  "single": 6,
+  "cases": [
+    "pairs/linux5"
+  ],
+  "rounds": 4,
+  "pages": [
+    "off",
+    "allowed"
+  ],
+  "affinity": [
+    "single",
+    "normal"
+  ],
+  "inputs": {
+    "pairs/linux5": {
+      "patch_sha256": "61cc6ad37dc5244e04cecc8e13c514a8b67b76d04c6d71fec6731cc3c14e407d",
+      "patch_bytes": 198428012,
+      "source_sha256": "0f0c61765a239cf8788caa43478ce0b1a419010ef80b140abbb65a768d79e403",
+      "source_bytes": 1138933760,
+      "target_sha256": "94b69974738dbbcc095c2783f017fc0c0449337e7d6a5002131f85fba0e02f64",
+      "target_bytes": 1269637120
+    }
+  }
+}

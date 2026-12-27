@@ -1,0 +1,28 @@
+positive checksum
+rejected checksum error: .adler32. has goals that its tactic doesn't prove
+positive format
+rejected format error: .window. has goals that its tactic doesn't prove
+positive decoder
+rejected decoder error: .put. has goals that its tactic doesn't prove
+rejected decoder error: .delta. has goals that its tactic doesn't prove
+positive layout
+rejected layout error: .packed. has goals that its tactic doesn't prove
+positive stripes
+rejected stripes error: .pack. has goals that its tactic doesn't prove
+rejected stripes error: .step. has goals that its tactic doesn't prove
+rejected stripes error: .chunk. has goals that its tactic doesn't prove
+rejected stripes error: .history_span. has goals that its tactic doesn't prove
+positive schedule
+rejected schedule grind_qf. finds no proof[^\n]*\n[^\n]*schedule/proofs/Lib.antt
+rejected schedule error: .lead. has goals that its tactic doesn't prove
+rejected schedule error: .split. has goals that its tactic doesn't prove
+rejected schedule error: .group. has goals that its tactic doesn't prove
+rejected schedule error: .overlap. has goals that its tactic doesn't prove
+positive rattle_vcdiff
+Passed 58 checksummed file and error-order checks
+positive rattle_vcdiff
+rejected unchecked scatter result in file tests
+positive rattle_vcdiff
+rejected lost suffix in file tests
+positive format_cases
+rejected format_cases fixture[0-9]+

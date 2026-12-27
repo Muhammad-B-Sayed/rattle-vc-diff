@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "start": 1798361249591562673,
+  "arch": "x86_64",
+  "model": "AMD Ryzen 9 8945HS w/ Radeon 780M Graphics",
+  "kernel": "7.3.10-6-omarchy",
+  "host": "dd92e1c7a82868fb",
+  "page_size": 4096,
+  "policy": "always [madvise] never",
+  "nice": 15,
+  "guarded": true,
+  "filesystem": "tmpfs",
+  "storage": "tmpfs",
+  "programs": {
+    "v1": "4a8e1824a8af5a8001e3a980df1c1389837de758a23a6d3d891e17cbd43fa243",
+    "r2": "53630b265cdee82a5a3bbb0ec28e4bc7c893703add3e321ec25b28017c6be51d",
+    "candidate": "1cb53bfb1a158d1b63a73868aed0868f04ee74e87f7566f3ef783797a3ad99aa",
+    "lotlab": "a946a9e60d08b395ac9a37a7099de10dd6e0d2d62a5857610ce7866290cdc78e"
+  },
+  "timer": "10e07e84eca8e0abea0e06756df73ec7feb39375d823979838fff62524550eee",
+  "release_limit": 2147483648,
+  "cpus": [
+    6,
+    7,
+    8
+  ],
+  "single": 6,
+  "cases": [
+    "pairs/curl",
+    "pairs/ffmpeg",
+    "pairs/postgresql",
+    "pairs/tensorflow",
+    "pairs/go"
+  ],
+  "rounds": 4,
+  "pages": [
+    "off",
+    "allowed"
+  ],
+  "affinity": [
+    "single",
+    "normal"
+  ],
+  "inputs": {
+    "pairs/curl": {
+      "patch_sha256": "e74e5dced7cbfb04cbe0071fe01b6a831a2e7491f2d7aca46b93940f6165cdab",
+      "patch_bytes": 478269,
+      "source_sha256": "166ab0549239c1dd343842af114bf4d637654fcc96bce1a614d6e889d6ebf61f",
+      "source_bytes": 26030080,
+      "target_sha256": "5f040ab59baf52c12b2eaabbd89e53b3d3151ce03ec85bd8bbf6e63fc1806362",
+      "target_bytes": 26275840
+    },
+    "pairs/ffmpeg": {
+      "patch_sha256": "e14a8d319accd52db4bfdb8a23a1ab306008eaf81d76f5a51e3af0386eaed270",
+      "patch_bytes": 2109521,
+      "source_sha256": "61227578916344b1c36f70ffe2a9799a76dfb882165b3dac257aca6ca52d642b",
+      "source_bytes": 76124160,
+      "target_sha256": "ba500cded9a0259aa68cad7e4ad199f90ec4f6ff61b847c4038ed99ebde69aff",
+      "target_bytes": 80496640
+    },
+    "pairs/postgresql": {
+      "patch_sha256": "6273c20b0e179f68979c64e2266aebbf31ccd7eb8ccaa9b10f24860a0f1b5b79",
+      "patch_bytes": 4666948,
+      "source_sha256": "2fa6f719834f14b2119f700e50e709423e3af0e9ea3840e02ee1cc26f21817e2",
+      "source_bytes": 147660800,
+      "target_sha256": "3184a096051035303e7c23330f12be2d0af372647e026ef63a5670d64a032b36",
+      "target_bytes": 151787520
+    },
+    "pairs/tensorflow": {
+      "patch_sha256": "f1ecd1a6ad45551a1be99f245864edaf086e4e7f8d42a180aa67a11fd8a19933",
+      "patch_bytes": 6342595,
+      "source_sha256": "231d867a825b0e2a75cd6e75686eaa96582446819aeea04616c34ecb4a9fd92a",
+      "source_bytes": 259246080,
+      "target_sha256": "9f2a0427976cc7962ba4ac9da67bcd86cf3bcf7123f5e0ae2b2543ba47915d0f",
+      "target_bytes": 275548160
+    },
+    "pairs/go": {
+      "patch_sha256": "b82a88143825fd24a357d233e25a37b15e596669b34d6327948698ee7e2a9ff9",
+      "patch_bytes": 45108410,
+      "source_sha256": "f1496b4062449a1bd2d85bcdf71e69c84a8a7e70f990a1098f16003263616cda",
+      "source_bytes": 468796416,
+      "target_sha256": "3c5ac5b0b772dc8d6698d47b3f75dea31709a28cbf15b713d72a19ec30e18ed1",
+      "target_bytes": 468835840
+    }
+  }
+}
