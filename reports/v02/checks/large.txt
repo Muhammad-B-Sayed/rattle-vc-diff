@@ -1,0 +1,12 @@
+checking scalar
+4096 windows: preserved previous output when one byte short, verified 8,192 bytes.
+4097 windows: preserved previous output when one byte short, verified 8,194 bytes.
+65 GiB: preserved previous file when one byte short, verified 69,793,218,560 streamed bytes.
+checking avx2
+4096 windows: preserved previous output when one byte short, verified 8,192 bytes.
+4097 windows: preserved previous output when one byte short, verified 8,194 bytes.
+65 GiB: preserved previous file when one byte short, verified 69,793,218,560 streamed bytes.
+checking avx512
+4096 windows: preserved previous output when one byte short, verified 8,192 bytes.
+4097 windows: preserved previous output when one byte short, verified 8,194 bytes.
+65 GiB: preserved previous file when one byte short, verified 69,793,218,560 streamed bytes.

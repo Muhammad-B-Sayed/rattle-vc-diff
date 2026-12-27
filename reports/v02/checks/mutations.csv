@@ -1,0 +1,39 @@
+source,change,test,result
+checksum,break adler32,compiled proof,rejected
+format,break window,compiled proof,rejected
+decoder,break put,compiled proof,rejected
+decoder,break delta,compiled proof,rejected
+layout,break packed,compiled proof,rejected
+stripes,break pack,compiled proof,rejected
+stripes,break step,compiled proof,rejected
+stripes,break chunk,compiled proof,rejected
+schedule,break frame,compiled proof,rejected
+schedule,break lead,compiled proof,rejected
+schedule,break split,compiled proof,rejected
+schedule,break group,compiled proof,rejected
+schedule,break overlap,compiled proof,rejected
+stripes/src/lib.rt,Some(start * 65536 + count) -> Some(count * 65536 + start),development proof,rejected
+stripes/src/lib.rt,if start > 65535 || count > 65535 -> if start >= 65535 || count > 65535,development proof,rejected
+schedule/src/lib.rt,let header = prefix.len() - rest.len(); -> let header = prefix.len();,development proof,rejected
+schedule/src/lib.rt,rest.split_at(body.min(rest.len())).0 -> rest,development proof,rejected
+schedule/src/lib.rt,"cost: instructions + size / 128, checked } -> cost: instructions + size / 128, checked: !checked }",development proof,rejected
+schedule/src/lib.rt,if consumed + data + instructions + addresses + extra != body -> if consumed + data + instructions + addresses != body,development proof,rejected
+schedule/src/lib.rt,"cost: instructions + size / 128, checked } -> cost: instructions + size / 129, checked }",development proof,rejected
+schedule/src/lib.rt,|| size > left || size > 16 * 1024 * 1024 || count >= 4096 -> || size > left || size > 16 * 1024 * 1024 || count >= 4095,development proof,rejected
+schedule/src/lib.rt,|| size > left || size > 16 * 1024 * 1024 || count >= 4096 -> || size > 16 * 1024 * 1024 || count >= 4096,development proof,rejected
+stripes/src/lib.rt,next_src: a.checked_add(count)? -> next_src: a,development proof,rejected
+stripes/src/lib.rt,left: n - count -> left: n,development proof,rejected
+stripes/src/lib.rt,lo.min(start) -> lo.max(start),development proof,rejected
+stripes/src/lib.rt,offset.checked_add(base + low)? -> offset.checked_add(base)?,development proof,rejected
+stripes/src/lib.rt,"Some((start + n, dest + n)) -> Some((start + n, dest))",development proof,rejected
+stripes/src/lib.rt,hi.max(start.checked_add(count)?) -> hi.min(start.checked_add(count)?),development proof,rejected
+stripes/src/lib.rt,next_dest: dest + count -> next_dest: dest,development proof,rejected
+schedule/src/lib.rt,let checked = flag >= 4; -> let checked = flag > 4;,development proof,rejected
+schedule/src/lib.rt,"delta: body, length, offset, size, checked, cost -> delta: body, length, offset: 0, size, checked, cost",development proof,rejected
+schedule/src/lib.rt,if checked { 4 } else { 0 } -> if checked { 3 } else { 0 },development proof,rejected
+schedule/src/lib.rt,count >= 4096 -> count >= 4095,development proof,rejected
+schedule/src/lib.rt,encoded: start.split_at(start.len() - rest.len()).0 -> encoded: start,development proof,rejected
+schedule/src/lib.rt,instructions + n / 128 -> instructions + n / 256,development proof,rejected
+schedule/src/lib.rt,left -= job.size; -> left -= 0;,development proof,rejected
+cli/src/scatter.rt,invert job.checked,CLI output check,rejected
+format/specs/Window.antt,replace ChecksumMismatch with InvalidWindowBounds,oracle fixture proof,rejected

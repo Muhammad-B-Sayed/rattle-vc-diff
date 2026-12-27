@@ -1,0 +1,83 @@
+Ran 11 tests in 0.234s
+OK
+  "profile": "v02",
+  "cases": 72,
+  "passed": 72,
+  "crashes": 0,
+  "timeouts": 0,
+  "mismatches": 0,
+  "selftest": "passed"
+Passed 1109 varint cases (27 fixed, 1082 oracle).
+//addresses:addresses_test                                               PASSED in 0.0s
+//bulk:bulk_test                                                         PASSED in 0.0s
+//checksum:checksum_test                                                 PASSED in 0.0s
+//checksum/fast:fast_test                                                PASSED in 0.0s
+//decoder:decoder_test                                                   PASSED in 0.0s
+//files/layout:layout_test                                               PASSED in 0.0s
+//instructions:instructions_test                                         PASSED in 0.0s
+//schedule:schedule_test                                                 PASSED in 0.0s
+//stripes:stripes_test                                                   PASSED in 0.0s
+Executed 9 out of 9 tests: 9 tests pass.
+Passed 1109 varint cases (27 fixed, 1082 oracle).
+  "profile": "v02",
+  "cases": 72,
+  "passed": 72,
+  "crashes": 0,
+  "timeouts": 0,
+  "mismatches": 0,
+  "selftest": "passed"
+  "profile": "v02",
+  "cases": 72,
+  "passed": 72,
+  "crashes": 0,
+  "timeouts": 0,
+  "mismatches": 0,
+  "selftest": "passed"
+Passed 885 decoder checks (9 bounded, 56 target COPY, 3 xdelta3, 1 all-code patch, 816 shortened patches).
+788 file checks passed
+Passed 350 generated CLI checks (47 valid and 70 invalid patches).
+Passed 62 file boundary checks on 8 available CPUs
+Passed 17 candidate checks with CPU counts [1, 2, 4], xdelta3=True
+Passed 19 dense window checks and xdelta3, up to 8 CPUs, 75497472 bytes
+Passed 17 single-CPU reuse checks on CPU 1, 2 page modes
+Passed v02 checks {'python': 101, 'candidate': 157, 'xdelta3': 4}
+Passed 56 checksummed file and error-order checks
+Passed 11488 single-bit changes {'ChecksumMismatch': 926, 'CrossSegmentCopy': 205, 'IntegerOverflow': 40, 'InvalidAddress': 362, 'InvalidMagic': 1776, 'InvalidWindowBounds': 2970, 'SizeMismatch': 1015, 'Truncated': 680, 'TruncatedVarint': 486, 'UnsupportedFeature': 1511, 'UnsupportedVersion': 623, 'ok': 894}
+  "profile": "v02",
+  "cases": 72,
+  "passed": 72,
+  "crashes": 0,
+  "timeouts": 0,
+  "mismatches": 0,
+  "selftest": "passed"
+Passed 885 decoder checks (9 bounded, 56 target COPY, 3 xdelta3, 1 all-code patch, 816 shortened patches).
+788 file checks passed
+Passed 350 generated CLI checks (47 valid and 70 invalid patches).
+Passed 62 file boundary checks on 8 available CPUs
+Passed 17 candidate checks with CPU counts [1, 2, 4], xdelta3=True
+Passed 19 dense window checks and xdelta3, up to 8 CPUs, 75497472 bytes
+Passed 17 single-CPU reuse checks on CPU 1, 2 page modes
+Passed v02 checks {'python': 101, 'candidate': 157, 'xdelta3': 4}
+Passed 56 checksummed file and error-order checks
+Passed 11488 single-bit changes {'ChecksumMismatch': 926, 'CrossSegmentCopy': 205, 'IntegerOverflow': 40, 'InvalidAddress': 362, 'InvalidMagic': 1776, 'InvalidWindowBounds': 2970, 'SizeMismatch': 1015, 'Truncated': 680, 'TruncatedVarint': 486, 'UnsupportedFeature': 1511, 'UnsupportedVersion': 623, 'ok': 894}
+//bulk:bulk_test                                                         PASSED in 0.0s
+//checksum/fast:fast_test                                                PASSED in 0.0s
+//decoder:decoder_test                                                   PASSED in 0.0s
+Executed 3 out of 3 tests: 3 tests pass.
+  "profile": "v02",
+  "cases": 72,
+  "passed": 72,
+  "crashes": 0,
+  "timeouts": 0,
+  "mismatches": 0,
+  "selftest": "passed"
+Passed 885 decoder checks (9 bounded, 56 target COPY, 3 xdelta3, 1 all-code patch, 816 shortened patches).
+788 file checks passed
+Passed 350 generated CLI checks (47 valid and 70 invalid patches).
+Passed 62 file boundary checks on 8 available CPUs
+Passed 17 candidate checks with CPU counts [1, 2, 4], xdelta3=True
+Passed 19 dense window checks and xdelta3, up to 8 CPUs, 75497472 bytes
+Passed 17 single-CPU reuse checks on CPU 1, 2 page modes
+Passed v02 checks {'python': 101, 'candidate': 157, 'xdelta3': 4}
+Passed 58 checksummed file and error-order checks
+Passed 11488 single-bit changes {'ChecksumMismatch': 926, 'CrossSegmentCopy': 205, 'IntegerOverflow': 40, 'InvalidAddress': 362, 'InvalidMagic': 1776, 'InvalidWindowBounds': 2970, 'SizeMismatch': 1015, 'Truncated': 680, 'TruncatedVarint': 486, 'UnsupportedFeature': 1511, 'UnsupportedVersion': 623, 'ok': 894}

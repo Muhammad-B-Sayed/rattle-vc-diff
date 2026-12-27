@@ -1,0 +1,9 @@
+#![targets("x86_64-linux")]
+
+mod bench;
+use decoder::decode_avx512 as decode;
+
+#[unconfined]
+fn main() -> u8 {
+    bench::main()
+}

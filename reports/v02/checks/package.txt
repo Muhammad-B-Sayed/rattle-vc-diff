@@ -1,0 +1,2 @@
+{'prefix rejected': 4275, 'suffix rejected': 23040, 'prefix decoded': 33}
+Passed 28500 checks on 3 executables. {'prefix rejected': 4275, 'suffix rejected': 23040, 'prefix decoded': 33, 'xdelta3 exact': 288, 'xdelta3 short': 288, 'open-vcdiff exact': 288, 'open-vcdiff short': 288}

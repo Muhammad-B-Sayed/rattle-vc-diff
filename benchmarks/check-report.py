@@ -110,5 +110,18 @@ def main(folder):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("folder", type=Path, nargs="?", default=REPORTS / "rc1")
-    main(parser.parse_args().folder)
+    parser.add_argument("folder", type=Path, nargs="?", help="legacy report folder (default reports/rc1)")
+    parser.add_argument("--v02", type=Path, nargs="+", metavar="DIR",
+                        help="verify one or more Linux CLI matrix shards")
+    parser.add_argument("--strict", action="store_true", help="fail if v02 coverage is incomplete")
+    parser.add_argument("--csv", type=Path, help="write a new v02 summary CSV")
+    args = parser.parse_args()
+    if args.v02:
+        if args.folder:
+            parser.error("choose legacy or v02 evidence")
+        from matrix.report import check_reports
+        check_reports(args.v02, args.strict, args.csv)
+    else:
+        if args.strict or args.csv:
+            parser.error("--strict and --csv require --v02")
+        main(args.folder or REPORTS / "rc1")

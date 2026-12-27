@@ -1,5 +1,7 @@
 # Compare file decoders
 
+See the [0.2 Linux matrix](matrix/README.md) for the two-host CLI procedure and evidence checks. See [library measurements](library/README.md) for the decode-only procedure.
+
 Run from the repository root on Linux with Python 3.9 or newer. Build the
 candidates and pinned `build/references/{xdelta3,vcdiff}` tools beforehand.
 The script uses those exact reference paths and assumes they match `UPSTREAM.lock`.

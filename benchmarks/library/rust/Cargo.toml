@@ -1,0 +1,13 @@
+[package]
+name = "memory-rust"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+oxidelta = { version = "=0.1.4", default-features = false, features = ["adler32", "simd"] }
+rxdelta = { path = "../lotlab" }
+
+[profile.release]
+codegen-units = 1
+panic = "abort"
