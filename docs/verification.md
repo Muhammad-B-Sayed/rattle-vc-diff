@@ -1,10 +1,16 @@
 # Verification notes
 
+## Linux 0.2.0
+
+The [release checks](../reports/v02/release/README.md#release-checks) cover the published archive. The [full verification script](../scripts/verify.sh) uses one Bazel job and saves the three checked binaries in `build/v02/verified/`. The [R4 results](../reports/v02/r4/README.md) apply to the same executable bytes. The sections below record earlier builds.
+
+## Linux 0.1.0
+
 The December 26 run used the compiler and reference revisions in [UPSTREAM.lock](../UPSTREAM.lock). Rattle's fourth and fifth bootstrap stages produced identical compiler bytes. The installed compiler's SHA-256 was `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`. The reference programs reported xdelta3 3.3.0 and Google vcdiff 0.8.4.
 
 ## Reproduce the checks
 
-Run [verify.sh](../scripts/verify.sh) from this checkout. Add `--avx512` on a machine that supports the extended processor profile. It uses two Bazel jobs, builds with proofs enabled and compares each CLI with the executable Rattle produced for its verdict. It saves the checked programs in `build/verified/` so switching Bazel configurations does not replace them.
+Run [verify.sh](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/blob/v0.1.0/scripts/verify.sh) from the v0.1.0 checkout. Add `--avx512` on a machine that supports the extended processor profile. It uses two Bazel jobs, builds with proofs enabled and compares each CLI with the executable Rattle produced for its verdict. It saves the checked programs in `build/verified/` so switching Bazel configurations does not replace them.
 
 | Check | Result |
 |---|---|
@@ -91,7 +97,7 @@ Each executable also reconstructed all eight release targets byte for byte and s
 
 The dense tests compare the output against separately constructed bytes. The first patch also has a pinned xdelta3 cross-check. Cases include late errors, competing errors, a short capacity, same-file and hard-linked outputs, failure to spawn, a named pipe and a full device. The larger test verifies worker byte counts on eight CPUs and exercises a partial worker write. The test with ordinary memory pages changes only the benchmark process.
 
-We changed temporary copies to check that the proofs and tests could catch plausible mistakes. Removing the source boundary check in the validator broke the instruction proof. Ignoring the offset alignment broke the read-ahead proof. Omitting a read offset or starting a worker at the wrong file position failed byte comparisons. The altered reference data slice failed 29 AnTT checks, and changing the reference's boundary error caused three live oracle mismatches. See the [scope of the guarantees](../PROOF_SCOPE.md#checking-an-independent-window-without-allocating-its-output).
+We changed temporary copies to check that the proofs and tests could catch plausible mistakes. Removing the source boundary check in the validator broke the instruction proof. Ignoring the offset alignment broke the read-ahead proof. Omitting a read offset or starting a worker at the wrong file position failed byte comparisons. The altered reference data slice failed 29 AnTT checks, and changing the reference's boundary error caused three live oracle mismatches. See the [scope of the guarantees](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/blob/v0.1.0/PROOF_SCOPE.md#checking-an-independent-window-without-allocating-its-output).
 
 ## Release candidate 1
 

@@ -1,0 +1,45 @@
+group,program,executable,arguments,sha256
+broad,xdelta-rs,rust-patch-bench,xdelta-rs {source} {patch} {output},f5ce8e4c696b501e8d4374b71a5a827d66d3bbba2ca25f34722011724e038f21
+broad,north-rust,north-rust,{source} {patch} {output},d05b444a9d3b1bcdfc0efcaaf74a13d0389568ff17e9a9faf016caa216f348b4
+broad,go-aesterial,go-aesterial,{source} {patch} {output},614a7a8a2946f94bc48a87e77dbf53a79475c19c06e013fec50930de851cd859
+broad,snowflake-aot,snowflake-aot,{source} {patch} {output},04736b12e898e48d1a38eb1272936dc8c2a0d5fe816dcb7cc306926fe158ec99
+broad,hpatchz-mem,hpatchz,-m {source} {patch} {output},e16cb667f133b64426799271be1165d879b21300983dc718d664ac5ccaf5b22c
+broad,hpatchz,hpatchz,{source} {patch} {output},e16cb667f133b64426799271be1165d879b21300983dc718d664ac5ccaf5b22c
+broad,xdelta3,xdelta3,-d -q -D -R -s {source} {patch} {output},f71b963adb45698459e4505735696464e406d7468af315c2b56358535ae8c465
+broad,oxidelta,rust-patch-bench,oxidelta {source} {patch} {output},f5ce8e4c696b501e8d4374b71a5a827d66d3bbba2ca25f34722011724e038f21
+broad,vcdiff-decoder,rust-patch-bench,vcdiff-decoder {source} {patch} {output},f5ce8e4c696b501e8d4374b71a5a827d66d3bbba2ca25f34722011724e038f21
+broad,open-vcdiff,vcdiff,decode --dictionary={source} --delta={patch} --target={output},20d1bd1e8899886bd610f97aae64b404f2edc96883a395493f703c0027635b3a
+broad,go-godelta,go-godelta,{source} {patch} {output},1eb4e1ed4d8d6fd5c1c5a4d1d8d830087f890af799c3045f0a0da65f00711729
+broad,oxidelta-memory,rust-patch-bench,oxidelta-memory {source} {patch} {output},f5ce8e4c696b501e8d4374b71a5a827d66d3bbba2ca25f34722011724e038f21
+broad,ably-rust,ably-rust,{source} {patch} {output},6a13b874a8facf03d0ba13ade85693c7bbeeb85f6b14a538915e048a42534fbf
+broad,north-memory-rust,north-memory-rust,{source} {patch} {output},ce09eb732a42179b67cfe25a5e5bc120848277979ae45ab943a7cc28fd42725d
+broad,speedy-rust,speedy-rust,{source} {patch} {output},ff679c10cec27bd5fe7b14b1bdab0423a37e02a7e7f5da7841ecc5d7e5b883d1
+broad,haritos-rust,haritos-rust,{source} {patch} {output},62e52e6c0c1b751604f55749581b57f5ce40ecc5c9ee95835e037c6dab195a5c
+broad,rattle,rattle-vcdiff,{source} {patch} {output},1cb53bfb1a158d1b63a73868aed0868f04ee74e87f7566f3ef783797a3ad99aa
+broad,ddceka-rust,ddceka-rust,{source} {patch} {output},2d35a336ebe48d09324d4972e49e07a3e3e91d30bd65e1d8c3a60438c91429f0
+broad,hexa-rust,hexa-rust,{source} {patch} {output},d32b0b78bdeeca59f1fb2e6cdac9f42fda1e21e664cfe3e0e34085fb510f714a
+broad,lotlab-rust,lotlab-rust,{source} {patch} {output},65b7986ee84a3f54eb7c822089412551e7712761ec26856d853592dcfe923461
+broad,morphe-rust,morphe-rust,{source} {patch} {output},a1ff39ce1e0ae642645725688a97929410dc407f28090256d6ee411cdd8bbf68
+broad,xdelta-rs-git,xdelta-rs-git,{source} {patch} {output},58dfbd91ade03d0b8da27a564665e0e62d0138ca7523802e00d1a933714eeca3
+broad,go-deltasync,go-deltasync,{source} {patch} {output},cffe9468cb3497aeb8a50ce70ab1af361da52e680e18626c409681fb257f0eb0
+broad,replumbed-internal,replumbed,{source} {patch} {output},97ba9ec94704c89ab1ca0d24a9bae080a7e96844007b468e6f3f03d04a768951
+other,rattle,rattle-vcdiff,{source} {patch} {output},1cb53bfb1a158d1b63a73868aed0868f04ee74e87f7566f3ef783797a3ad99aa
+other,lotlab-rust,lotlab-rust,{source} {patch} {output},65b7986ee84a3f54eb7c822089412551e7712761ec26856d853592dcfe923461
+other,oxidelta-memory,rust-patch-bench,oxidelta-memory {source} {patch} {output},f5ce8e4c696b501e8d4374b71a5a827d66d3bbba2ca25f34722011724e038f21
+other,rom-weaver,rom-weaver-native,{source} {patch} {output},a39529408417e7d82c3ee090d0653b646a01ebd841666e9a8915cff2a88fcd86
+other,slap,slap,apply --raw {patch} {source} {output},534a46ce1a0cf37a78552e6a7664a1b1c3f4f5a90a59215b42910046a42d80a5
+other,xdeltasharp,Apply.dll,Apply.dll {source} {patch} {output},2053d6da767af1718a3412795ed419fa45c4d7dc85a88471bb0d80a8cc6d7285
+rust,rattle,rattle-vcdiff,{source} {patch} {output},1cb53bfb1a158d1b63a73868aed0868f04ee74e87f7566f3ef783797a3ad99aa
+rust,lotlab,lotlab-rust,{source} {patch} {output},65b7986ee84a3f54eb7c822089412551e7712761ec26856d853592dcfe923461
+rust,ladxhd,ladxhd,{source} {patch} {output},6a464539ecda37658577ddf8aac141e8f68fecc8e0122c2df4b554df158d6f2d
+rust,lantern,lantern,{source} {patch} {output},368ba2fd559564ac3880be3a86516aca5612b41dd3cd55d37c0ce86bc3c47643
+rust,gow-files,gow-files,{source} {patch} {output},37452ef253a3cb81755adef753a07791d7104e72324d777329e3d1fd5395572b
+rust,multigalaxy,multigalaxy,{source} {patch} {output},abbb1eb391fd122f2dbff510c1c16f9189588b9e7f76df25e07be8bf2265005b
+wide,rattle,rattle-vcdiff,{source} {patch} {output},1cb53bfb1a158d1b63a73868aed0868f04ee74e87f7566f3ef783797a3ad99aa
+wide,lotlab,lotlab-rust,{source} {patch} {output},65b7986ee84a3f54eb7c822089412551e7712761ec26856d853592dcfe923461
+wide,retroarch,retroarch,{source} {patch} {output},ad4a4fcd38229046f0e1570d0f5f31f876ca9f007b7612ecf65df597545e0bea
+wide,zaza,zaza,{source} {patch} {output},be866847b0376e455910a950d1167bb3e0c420d06ce5a48468cb8892fcb30def
+repeat,rattle,rattle-vcdiff,{source} {patch} {output},1cb53bfb1a158d1b63a73868aed0868f04ee74e87f7566f3ef783797a3ad99aa
+repeat,lotlab,lotlab-rust,{source} {patch} {output},65b7986ee84a3f54eb7c822089412551e7712761ec26856d853592dcfe923461
+repeat,retroarch,retroarch,{source} {patch} {output},ad4a4fcd38229046f0e1570d0f5f31f876ca9f007b7612ecf65df597545e0bea
+repeat,zaza,zaza,{source} {patch} {output},be866847b0376e455910a950d1167bb3e0c420d06ce5a48468cb8892fcb30def

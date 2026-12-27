@@ -1,0 +1,12 @@
+suite,program,executable,arguments,sha256
+normal,rattle,scalar,{source} {patch} {output},1cb53bfb1a158d1b63a73868aed0868f04ee74e87f7566f3ef783797a3ad99aa
+normal,lotlab-rust,lotlab-rust,{source} {patch} {output},65b7986ee84a3f54eb7c822089412551e7712761ec26856d853592dcfe923461
+normal,xdelta3,xdelta3,-d -q -D -R -s {source} {patch} {output},f71b963adb45698459e4505735696464e406d7468af315c2b56358535ae8c465
+normal,open-vcdiff,vcdiff,decode --dictionary={source} --delta={patch} --target={output},20d1bd1e8899886bd610f97aae64b404f2edc96883a395493f703c0027635b3a
+normal,xdelta-rs,rust-patch-bench,xdelta-rs {source} {patch} {output},f5ce8e4c696b501e8d4374b71a5a827d66d3bbba2ca25f34722011724e038f21
+normal,before,scalar,{source} {patch} {output},4a8e1824a8af5a8001e3a980df1c1389837de758a23a6d3d891e17cbd43fa243
+release,rattle,scalar,{source} {patch} {output} 2147483648,1cb53bfb1a158d1b63a73868aed0868f04ee74e87f7566f3ef783797a3ad99aa
+release,lotlab-rust,lotlab-rust,{source} {patch} {output},65b7986ee84a3f54eb7c822089412551e7712761ec26856d853592dcfe923461
+release,xdelta3,xdelta3,-d -q -D -R -s {source} {patch} {output},f71b963adb45698459e4505735696464e406d7468af315c2b56358535ae8c465
+release,open-vcdiff,vcdiff,decode --max_target_file_size=2147483648 --dictionary={source} --delta={patch} --target={output},20d1bd1e8899886bd610f97aae64b404f2edc96883a395493f703c0027635b3a
+release,timer,time-one,,10e07e84eca8e0abea0e06756df73ec7feb39375d823979838fff62524550eee

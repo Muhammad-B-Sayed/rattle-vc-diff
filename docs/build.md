@@ -33,7 +33,7 @@ For full verification, build both reference programs at the commits in [UPSTREAM
 
 The script builds the programs, checks their proofs and saves the tested binaries under `build/v02/verified/`. Run `python3 scripts/check-mutations-v02.py` separately for positive and deliberately broken proof builds. Each 0.1 release executable passed 9,023 checks on Linux. The [verification notes](../docs/verification.md#release-candidate-1) cover generated patches, large files and deliberate faults. See the [benchmark instructions](../benchmarks/README.md) to repeat the timing runs.
 
-Run `python3 scripts/package-release.py` after the three development builds match the local candidate hashes in `reports/v02/r4/builds.sha256`. This creates a local archive and checksum in `build/v02/release/`. Use the v0.1.0 tag to reproduce the older package.
+Run `python3 scripts/package-release.py` after verification. It checks all three executables against [the reviewed hashes](../reports/v02/r4/builds.sha256) before writing the archive and its checksum to `build/v02/release/`. The [0.2.0 release record](../reports/v02/release/README.md) includes the archive digest, extracted-package tests and benchmark instructions. Use the v0.1.0 tag to reproduce the older package.
 
 The native preview still translates the reviewed 0.1 sources. The generator reads them at the preview commit. For a shallow clone or extracted archive, pass `--source-root PATH` pointing to the v0.1.0-preview.3 checkout. The generator checks each source digest.
 

@@ -1,5 +1,7 @@
 # Linux 0.2, fourth candidate
 
+The [0.2.0 release](../release/README.md) ships these exact three executables. The archive changed to include the final instructions and version number. This page preserves the original R4 runs.
+
 R4 keeps the new checksums and file handling. It sends small, instruction-heavy updates through the in-memory decoder. It can also write a long repeated section directly when the remaining edits only need source bytes or patch data. These choices came from the [third candidate](../r3/README.md) results. This is a local development build.
 
 With three CPUs available on AMD, the geometric mean speed across the eight software updates was 1.15× V1 with the normal page policy and 1.52× V1 with large pages disabled. R4 won six of eight against V1 under normal settings. Curl and FFmpeg took slightly longer. Across the full 28 patches, R4 beat Lotlab on all 28 under both policies with memory-backed output.

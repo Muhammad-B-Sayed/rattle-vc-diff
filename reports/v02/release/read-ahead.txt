@@ -1,0 +1,3 @@
+rattle-vcdiff passed 12 read-ahead and fallback checks
+rattle-vcdiff-avx2 passed 12 read-ahead and fallback checks
+rattle-vcdiff-avx512 passed 12 read-ahead and fallback checks

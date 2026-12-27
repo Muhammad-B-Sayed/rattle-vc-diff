@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the local Linux candidate only after checking all three reviewed hashes."""
+"""Package Linux 0.2.0 only after checking all three reviewed executable hashes."""
 
 import argparse
 import gzip
@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "rattle-vc-diff-0.2.0-dev.4-linux-x86_64"
+NAME = "rattle-vc-diff-0.2.0-linux-x86_64"
 PROGRAMS = {
     "scalar": "rattle-vcdiff",
     "avx2": "rattle-vcdiff-avx2",

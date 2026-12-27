@@ -1,0 +1,107 @@
+{
+  "version": 2,
+  "plan": {
+    "cases": [
+      "inputs/small",
+      "inputs/literal",
+      "inputs/sqlite-zip"
+    ],
+    "programs": [
+      "rattle",
+      "lotlab-rust",
+      "xdelta3",
+      "hpatchz"
+    ],
+    "formats": [
+      "checked"
+    ],
+    "pages": [
+      "allowed",
+      "off"
+    ],
+    "affinity": [
+      "normal"
+    ],
+    "storage": [
+      "tmpfs"
+    ],
+    "cache": [
+      "warm"
+    ],
+    "rounds": 20,
+    "fsync": false
+  },
+  "cpus": [
+    6,
+    7,
+    8
+  ],
+  "pinned_cpu": 6,
+  "arch": "x86_64",
+  "cpu_model": "AMD Ryzen 9 8945HS w/ Radeon 780M Graphics",
+  "kernel": "7.3.10-6-omarchy",
+  "policy": "always [madvise] never",
+  "host": "dd92e1c7a82868fb",
+  "mounts": {
+    "tmpfs": {
+      "fs": "tmpfs",
+      "disks": []
+    }
+  },
+  "inputs": {
+    "inputs/small/checked": {
+      "source_sha256": "fec20db5d80660e68da1e77c118954b24d5377a6de3b641ff5585a39cb6b48af",
+      "target_sha256": "00eaa45ac94c8b9ac00de6f8027b961ff665e01dc941563026697168e44ee51f",
+      "patch_sha256": "25409347a310a8fa34893710128039907028d018ae71a32c9d9c937ac7f476c4",
+      "source_bytes": 1048576,
+      "patch_bytes": 13205,
+      "target_bytes": 1047740,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/literal/checked": {
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "target_sha256": "9597aee82bb1e7dde491767ec2f8c153c2462153e7a15fca9ba71046ef632beb",
+      "patch_sha256": "9a2d87276338633f5b60390b7e7d19219567c50d3377f95ad2bc71e83a8273ec",
+      "source_bytes": 0,
+      "patch_bytes": 8388638,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/sqlite-zip/checked": {
+      "source_sha256": "6cebd1d8403fc58c30e93939b246f3e6e58d0765a5cd50546f16c00fd805d2c3",
+      "target_sha256": "1d3049dd0f830a025a53105fc79fd2ab9431aea99e137809d064d8ee8356b032",
+      "patch_sha256": "e3dfce46a26e01d58312f8fbbe98fe88ae99f2ca01ead69a981b967604046afc",
+      "source_bytes": 2826319,
+      "patch_bytes": 2793909,
+      "target_bytes": 2845716,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    }
+  },
+  "programs": {
+    "rattle": "1cb53bfb1a158d1b63a73868aed0868f04ee74e87f7566f3ef783797a3ad99aa",
+    "lotlab-rust": "a946a9e60d08b395ac9a37a7099de10dd6e0d2d62a5857610ce7866290cdc78e",
+    "xdelta3": "f71b963adb45698459e4505735696464e406d7468af315c2b56358535ae8c465",
+    "hpatchz": "e16cb667f133b64426799271be1165d879b21300983dc718d664ac5ccaf5b22c"
+  },
+  "helper": "10e07e84eca8e0abea0e06756df73ec7feb39375d823979838fff62524550eee",
+  "frozen": true,
+  "build": "2359872 Linux 0.2.0 scalar, x86-64-v3, proved whole program O3",
+  "page_size": 4096,
+  "nice": 15,
+  "started_ns": 1798364253101210350
+}

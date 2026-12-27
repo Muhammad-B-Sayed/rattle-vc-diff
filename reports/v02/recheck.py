@@ -373,6 +373,206 @@ def check_short(short, pins):
             print(f"{case} vs {rival}, {wins}/200 wins")
 
 
+def check_demo(folder, release, scalar):
+    """Check both passes against the published order, warmups and exact set of programs."""
+    import math
+    import random
+    from matrix.common import rows
+    from statistics import geometric_mean
+
+    commands = list(rows(release / "demo/commands.csv"))
+    pinned = {(r["suite"], r["name"]): r for r in rows(ROOT / "reports/rc1/programs.csv")}
+    for r in commands:
+        suite, name = r["suite"], r["program"]
+        if name == "timer":
+            require(r["sha256"] == json.loads((release / "short/manifest.json").read_text())["timer"],
+                    "Go timer changed")
+            continue
+        ref = pinned[suite, "rattle" if name == "before" else name]
+        sha = scalar if name == "rattle" else ref["sha256"]
+        require((r["executable"], r["arguments"], r["sha256"]) == (ref["file"], ref["arguments"], sha),
+                f"Unpinned demo command {name}")
+    names = [r["program"] for r in commands if r["suite"] == "normal"]
+    go_names = [r["program"] for r in commands if r["suite"] == "release"]
+    require(names == ["rattle", "lotlab-rust", "xdelta3", "open-vcdiff", "xdelta-rs", "before"]
+            and go_names == names[:4] + ["timer"], "Changed demo roster")
+    cases = [r["case"] for r in rows(ROOT / "reports/expanded/inputs.csv")]
+    samples = {}
+    raw = iter(rows(folder / "twenty-runs.csv"))
+    go = iter(rows(folder / "go.csv"))
+    for series, inputs, seed, roster, rounds, stream in (
+            (1, cases, 81221, names, 10, raw), (2, cases[::-1], 81222, names, 10, raw),
+            (0, ["go"], 18044, go_names[:-1], 5, go)):
+        rng = random.Random(seed)
+        for case in inputs:
+            for i in range(rounds + 1):
+                order = roster.copy()
+                rng.shuffle(order)
+                for j, name in enumerate(order):
+                    row = next(stream, None)
+                    require(row and (int(row.get("series", 0)), row["case"], int(row["round"]),
+                                      int(row["order"]), row["program"]) == (series, case, i, j, name),
+                            f"Missing or displaced observation for {case}/{name}")
+                    ms = float(row["ms"])
+                    require(math.isfinite(ms) and ms > 0, "Invalid time")
+                    if i:
+                        samples.setdefault((case, name), []).append(ms)
+    require(next(raw, None) is None and next(go, None) is None, "Extra demo records")
+    summary = iter(rows(folder / "twenty-medians.csv"))
+    ratios = {n: [] for n in names}
+    for case in cases:
+        for name in names:
+            ms = median(samples[case, name])
+            ratio = ms / median(samples[case, "rattle"])
+            r = next(summary, None)
+            require(r and (r["case"], r["program"], float(r["median_ms"]), float(r["ratio_to_r4"]))
+                    == (case, name, ms, ratio), "Changed demo medians")
+            ratios[name].append(ratio)
+    require(next(summary, None) is None, "Extra medians")
+    results = {n: (round(geometric_mean(v), 4), sum(x > 1 for x in v))
+               for n, v in ratios.items() if n != "rattle"}
+    times = [round(median(samples["go", n]), 1) for n in go_names[:-1]]
+    print(folder.name, "relative speed and wins", results, "Go ms", times)
+
+
+def check_field(folder, scalar):
+    """Recompute the 31-configuration field from paired, within-group medians."""
+    import random
+    import runpy
+    from matrix.common import rows
+    from statistics import geometric_mean
+
+    expected = list(rows(ROOT / "reports/expanded/inputs.csv"))
+    require(list(rows(folder / "inputs.csv")) == expected, "Different field inputs")
+    inventory = [r["case"] for r in expected]
+    commands = list(rows(folder / "commands.csv"))
+    # The original survey used 4 batches of 5 patches. The later groups used
+    # one shuffle stream over the whole inventory and a longer pairs control.
+    groups = {"broad": (49101, 5, 5), "other": (30811, 5, 5), "rust": (271226, 20, 20),
+              "wide": (273281, 20, 20), "repeat": (274774, 200, 1)}
+    require({r["group"] for r in commands} == set(groups), "Unexpected field groups")
+    verify = runpy.run_path(str(ROOT / "benchmarks/check-report.py"))["check"]
+    eligible = {case: {} for case in inventory}
+    closest = {}
+    identities = {}
+    for group, (seed, rounds, batch) in groups.items():
+        cases = ["pairs"] if group == "repeat" else inventory
+        roster = [r for r in commands if r["group"] == group]
+        names = [r["program"] for r in roster]
+        if group in ("broad", "other"):
+            original = list(rows(ROOT / f"reports/rc1/{group}-programs.csv"))
+            require(names == [r["program"] for r in original], f"Wrong roster for {group}")
+            for new, old in zip(roster, original, strict=True):
+                require(new["arguments"] == old["arguments"], "Changed comparison arguments")
+                if group == "broad" and new["program"] != "rattle":
+                    require(new["sha256"] == old["sha256"], "Changed broad rival")
+        elif group == "rust":
+            require(names == ["rattle", "lotlab", "ladxhd", "lantern", "gow-files", "multigalaxy"],
+                    "Changed Rust group")
+        else:
+            require(names == ["rattle", "lotlab", "retroarch", "zaza"], "Changed C and Zig group")
+        for r in roster:
+            key = "lotlab-rust" if r["program"] == "lotlab" else r["program"]
+            identity = (r["sha256"], r["arguments"])
+            require(identities.setdefault(key, identity) == identity, f"{key} changed between groups")
+        require(identities["rattle"][0] == scalar, "Wrong Rattle executable")
+        verify(folder, group, cases, names, rounds, field=True)
+        table = {(r["case"], r["program"]): r for r in rows(folder / f"{group}-summary.csv")}
+        records = iter(rows(folder / f"{group}-runs.csv"))
+        for i, case in enumerate(cases):
+            if i % batch == 0:
+                rng = random.Random(seed + i)
+            active = [n for n in names if table[case, n]["status"] == "ok"]
+            times = {n: [] for n in active}
+            for k in range(rounds + 1):
+                order = active.copy()
+                rng.shuffle(order)
+                for j, name in enumerate(order):
+                    r = next(records, None)
+                    require(r and (r["case"], r["program"], int(r["round"]), int(r["order"]))
+                            == (case, name, k, j), f"Changed field order for {group}/{case}")
+                    times[name].append(float(r["ms"]))
+            for name, values in times.items():
+                info = table[case, name]
+                require(float(info["warmup_ms"]) == values[0]
+                        and float(info["p95_ms"]) == sorted(values[1:])[(95 * rounds - 1) // 100],
+                        "Wrong field warmup or p95")
+                if name == "rattle" or group == "repeat":
+                    continue
+                key = "lotlab-rust" if name == "lotlab" else name
+                ours, theirs = median(times["rattle"][1:]), median(values[1:])
+                ratio = theirs / ours
+                result = ratio, key, group, ours, theirs
+                closest[case] = min(closest.get(case, result), result)
+                # A repeated control must beat Rattle only once to break a clean sweep.
+                eligible[case][key] = min(ratio, eligible[case].get(key, ratio))
+        require(next(records, None) is None, "Extra field rows")
+
+    counts = {k: sum(k in v for v in eligible.values()) for k in identities if k != "rattle"}
+    require(counts.pop("multigalaxy") == 0 and counts["vcdiff-decoder"] == 9,
+            "Unexpected compatibility results")
+    require(len(counts) == len({identities[k] for k in counts}) == 31
+            and sum(n == 20 for n in counts.values()) == 30, "Different qualified field")
+    for case, row in zip(inventory, rows(folder / "closest.csv"), strict=True):
+        require(row["case"] == case and int(row["eligible_rivals"]) == len(eligible[case])
+                and closest[case] == (float(row["speed_ratio"]), row["closest_rival"], row["group"],
+                                      float(row["rattle_ms"]), float(row["other_ms"])),
+                f"Wrong closest comparison for {case}")
+    wins = sum(min(row.values()) > 1 for row in eligible.values())
+    print(f"{wins}/20 lower medians, {len(counts)} eligible rival configurations, "
+          f"{sum(counts.values())} verified rival and patch combinations")
+    for name in ("zaza", "retroarch", "gow-files", "lantern", "ladxhd"):
+        print(name, f"{geometric_mean(row[name] for row in eligible.values()):.3f}x")
+    return wins
+
+
+def check_release():
+    from matrix.common import rows
+    release = HERE / "release"
+    pins = {name: sha for sha, name in (line.split() for line in (HERE / "r4/builds.sha256").read_text().splitlines())}
+    recorded = (release / "SHA256SUMS").read_text().splitlines()
+    files = sorted(p for p in release.rglob("*") if p.is_file()
+                   and p not in (release / "README.md", release / "SHA256SUMS"))
+    require(recorded == [f"{digest(p)}  {p.relative_to(release)}" for p in files],
+            "Missing or changed release record")
+    programs = {"scalar": "rattle-vcdiff", "avx2": "rattle-vcdiff-avx2", "avx512": "rattle-vcdiff-avx512"}
+    require((release / "programs.sha256").read_text().splitlines()
+            == [f"{pins[k]}  bin/{v}" for k, v in programs.items()], "Executable differs from R4")
+    tests = (release / "verification.txt").read_text()
+    require(tests.count("Passed 11488 single-bit changes") == 3
+            and tests.count("passed 45 block, pipeline and error checks") == 3, "Incomplete verification")
+    read_ahead = (release / "read-ahead.txt").read_text().splitlines()
+    require(read_ahead == [f"rattle-vcdiff{suffix} passed 12 read-ahead and fallback checks"
+                           for suffix in ("", "-avx2", "-avx512")], "Missing read-ahead tests")
+    require("Passed 28500 checks on 3 executables." in (release / "package.txt").read_text(),
+            "Incomplete release package checks")
+    check_short(release / "short", pins)
+    require(check_field(release / "field", pins["scalar"]) == 20, "Different field result")
+    for name in ("demo", "replay"):
+        check_demo(release / name, release, pins["scalar"])
+    for name in ("disk", "releases"):
+        subprocess.run([sys.executable, "-B", ROOT / "benchmarks/progress/run.py", "--check",
+                        release / name, "--sha256", pins["scalar"]], check=True, stdout=subprocess.DEVNULL)
+    with tempfile.TemporaryDirectory() as temp:
+        for name, command in (("library", ["library/run.py", "--check", release / "library", "--output"]),
+                              ("checked", ["check-report.py", "--v02", release / "checked", "--csv"])):
+            summary = Path(temp) / (name + ".csv")
+            subprocess.run([sys.executable, "-B", ROOT / "benchmarks" / command[0], *command[1:], summary],
+                           check=True, stdout=subprocess.DEVNULL)
+            require(summary.read_text() == (release / name / "summary.csv").read_text(),
+                    f"Changed {name} timing summary")
+    checked = json.loads((release / "checked/manifest.json").read_text())
+    require(checked["programs"]["rattle"] == pins["scalar"], "Unpinned checksum comparison")
+    library = list(rows(release / "library/summary.csv"))
+    for name in pins:
+        values = []
+        for kind in ("plain", "checked"):
+            speeds = [float(r["GB_per_s"]) for r in library if r["mode"] == name and r["format"] == kind]
+            require(len(speeds) == 20, "Missing in-memory cases")
+            values.append(round(median(speeds), 2))
+        print(name, "median GB/s, plain and checked", values)
+
+
 if __name__ == "__main__":
     for name, folder in (("R1", HERE), ("R2", HERE / "r2")):
         print(name)
@@ -380,3 +580,5 @@ if __name__ == "__main__":
     for label in ("r3", "r4"):
         print(label.upper())
         check(HERE / label, progress=True)
+    print("Linux 0.2.0")
+    check_release()

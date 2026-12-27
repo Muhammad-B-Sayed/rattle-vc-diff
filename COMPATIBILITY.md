@@ -13,7 +13,8 @@ All three Linux 0.2 decoder cores accept the same [version 0 wire format](SPEC.m
 | Output capacity | Reject a window that will not fit with `OutputTooSmall` after validating its layout and before running its instructions. |
 | Application header | Flag 4 in the file header introduces a length and that many opaque bytes. File names in the metadata are ignored. |
 | xdelta3 checksum | Flag 4 in a window adds a four-byte big-endian Adler-32 after the section lengths. Verify the complete window before accepting the next one. A mismatch returns `ChecksumMismatch`. |
-| Custom tables, secondary compression and other extensions | Return `UnsupportedFeature`. This includes the Google interleaved and checksum formats. |
+| Custom code tables and secondary compression | Return `UnsupportedFeature`. This includes DJW, FGK and LZMA. |
+| Google interleaved and checksum extensions | The Google format uses version `S`, which returns `UnsupportedVersion`. |
 
 ## Large files
 
@@ -25,7 +26,7 @@ The Linux CLI defaults to a 64 MiB output ceiling. Use the final byte count or `
 
 Google's decoder permits the cross-boundary copy that this profile and xdelta3 reject. The pinned xdelta3 decoder does not implement earlier target windows. Google accepts a header without windows. The [fixed cases](corpus/rfc3284/) give a separate expected result for each known difference.
 
-The released 0.1 binaries, including both native previews, reject application headers and checksums. The 0.2 Linux branch accepts both. Use the 0.2 command for ordinary binary inputs, with `XDELTA` unset.
+The 0.1 binaries, including both native previews, reject application headers and checksums. Linux 0.2 accepts both. Use this command for ordinary binary inputs, with `XDELTA` unset.
 
 ```sh
 xdelta3 -e -S none -s original.bin result.bin update.vcdiff

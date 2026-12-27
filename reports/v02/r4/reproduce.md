@@ -1,5 +1,7 @@
 # Repeat the Linux R4 checks
 
+Commit `2359872` builds the original development archive. The same commands at tag `v0.2.0` produce the [release archive](../release/README.md) with matching executable hashes and updated packaging.
+
 Use a Linux x86-64 host and the [pinned toolchain](../../../docs/build.md). AVX-512 verification needs a processor with all the extensions listed there. Run from the repository root. The 65 GiB check streams bytes through a comparator and needs no 65 GiB output file.
 
 ```bash

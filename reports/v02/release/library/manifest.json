@@ -1,0 +1,619 @@
+{
+  "cases": [
+    "inputs/small",
+    "inputs/edits",
+    "inputs/fixed",
+    "inputs/overlap",
+    "inputs/partial",
+    "inputs/mixed",
+    "inputs/large",
+    "inputs/scatter",
+    "inputs/history",
+    "inputs/literal",
+    "inputs/dense",
+    "inputs/sqlite",
+    "inputs/sqlite-zip",
+    "inputs/pairs",
+    "inputs/interior",
+    "inputs/scatter-back",
+    "inputs/make",
+    "inputs/make-old",
+    "inputs/jq",
+    "inputs/curl"
+  ],
+  "formats": [
+    "plain",
+    "checked"
+  ],
+  "modes": [
+    "scalar",
+    "avx2",
+    "avx512",
+    "xdelta3",
+    "open-vcdiff",
+    "hpatchz",
+    "retroarch",
+    "zaza",
+    "lotlab",
+    "oxidelta"
+  ],
+  "rounds": 5,
+  "iterations": 3,
+  "cpu": 6,
+  "kernel": "7.3.10-6-omarchy",
+  "model": "AMD Ryzen 9 8945HS w/ Radeon 780M Graphics",
+  "thp": "always [madvise] never",
+  "process_thp": "1",
+  "inputs": {
+    "inputs/small/plain": {
+      "source_sha256": "fec20db5d80660e68da1e77c118954b24d5377a6de3b641ff5585a39cb6b48af",
+      "target_sha256": "00eaa45ac94c8b9ac00de6f8027b961ff665e01dc941563026697168e44ee51f",
+      "patch_sha256": "d92b4ca1508dd298ba1dc433aee8cacd4ab412aeca67524ff5d1ac73deb681e9",
+      "source_bytes": 1048576,
+      "patch_bytes": 13201,
+      "target_bytes": 1047740,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/small/checked": {
+      "source_sha256": "fec20db5d80660e68da1e77c118954b24d5377a6de3b641ff5585a39cb6b48af",
+      "target_sha256": "00eaa45ac94c8b9ac00de6f8027b961ff665e01dc941563026697168e44ee51f",
+      "patch_sha256": "25409347a310a8fa34893710128039907028d018ae71a32c9d9c937ac7f476c4",
+      "source_bytes": 1048576,
+      "patch_bytes": 13205,
+      "target_bytes": 1047740,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/edits/plain": {
+      "source_sha256": "6e4fea3068cb439a3c2775d1d1e25144127c717de912a22f432ac5de87a3db70",
+      "target_sha256": "f0fed91c219ecf5e4b98d4149135edfb4b70dedbade64165e25c01b36cb50e74",
+      "patch_sha256": "c9dec7a6a97cb0a3e211d163cb75d127fc7ec0a99f0bc95b3854d5bb22ab870e",
+      "source_bytes": 8388608,
+      "patch_bytes": 114239,
+      "target_bytes": 8390557,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/edits/checked": {
+      "source_sha256": "6e4fea3068cb439a3c2775d1d1e25144127c717de912a22f432ac5de87a3db70",
+      "target_sha256": "f0fed91c219ecf5e4b98d4149135edfb4b70dedbade64165e25c01b36cb50e74",
+      "patch_sha256": "5cfc3255be627b3c00af8728e1f06519e7ce742821e6ccf6034a0fd0d8387864",
+      "source_bytes": 8388608,
+      "patch_bytes": 114247,
+      "target_bytes": 8390557,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/fixed/plain": {
+      "source_sha256": "6e4fea3068cb439a3c2775d1d1e25144127c717de912a22f432ac5de87a3db70",
+      "target_sha256": "4adc8474d5ca45c584922f464b51a9c1883b3702cc717c6173ded27e178cc917",
+      "patch_sha256": "d156157047a2446ae92fcba96b32393410332359caef8307d65801bbef2bae85",
+      "source_bytes": 8388608,
+      "patch_bytes": 14362,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/fixed/checked": {
+      "source_sha256": "6e4fea3068cb439a3c2775d1d1e25144127c717de912a22f432ac5de87a3db70",
+      "target_sha256": "4adc8474d5ca45c584922f464b51a9c1883b3702cc717c6173ded27e178cc917",
+      "patch_sha256": "e54a58e30d09a4ddfd953e038aa2ffaaba1c6a33d66768d42d90f79fed32fa18",
+      "source_bytes": 8388608,
+      "patch_bytes": 14366,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/overlap/plain": {
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "target_sha256": "41d959ba150622938731860365263b25eecbf2dc7ba5584d88386417381de6e4",
+      "patch_sha256": "b44c2b189e6d8c36bf6fbe9dd194cf23c8609d430f8b44014db8555eaa796e07",
+      "source_bytes": 0,
+      "patch_bytes": 29,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/overlap/checked": {
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "target_sha256": "41d959ba150622938731860365263b25eecbf2dc7ba5584d88386417381de6e4",
+      "patch_sha256": "5c36e2d6a4ac6b4a12cacdaf1dc579cc3fffb8ef00a674bfbf2b47fb5b7d5ceb",
+      "source_bytes": 0,
+      "patch_bytes": 33,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/partial/plain": {
+      "source_sha256": "6e4fea3068cb439a3c2775d1d1e25144127c717de912a22f432ac5de87a3db70",
+      "target_sha256": "7171af9e2180e8ed0c14813fa12bab15a9d136451af3a5475ef622bf57b76d75",
+      "patch_sha256": "4391924cd0bbc199c80a74aba49cbde4641301606cbab599b6d63222214e37f9",
+      "source_bytes": 8388608,
+      "patch_bytes": 23,
+      "target_bytes": 262144,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/partial/checked": {
+      "source_sha256": "6e4fea3068cb439a3c2775d1d1e25144127c717de912a22f432ac5de87a3db70",
+      "target_sha256": "7171af9e2180e8ed0c14813fa12bab15a9d136451af3a5475ef622bf57b76d75",
+      "patch_sha256": "97ff5cac990a3d97651883db0127e7ea92f20c1a34720ac6a30b8988537ae309",
+      "source_bytes": 8388608,
+      "patch_bytes": 27,
+      "target_bytes": 262144,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/mixed/plain": {
+      "source_sha256": "6e4fea3068cb439a3c2775d1d1e25144127c717de912a22f432ac5de87a3db70",
+      "target_sha256": "1fcc015f20aaab7ec85fb73d5ca92c5724c15c0ac671a5d312cee9a28ff8e4c5",
+      "patch_sha256": "941b99af610f80946a4152d91ccb75e79962c6db4b45af9b9557ea71c14db794",
+      "source_bytes": 8388608,
+      "patch_bytes": 4271,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/mixed/checked": {
+      "source_sha256": "6e4fea3068cb439a3c2775d1d1e25144127c717de912a22f432ac5de87a3db70",
+      "target_sha256": "1fcc015f20aaab7ec85fb73d5ca92c5724c15c0ac671a5d312cee9a28ff8e4c5",
+      "patch_sha256": "7497a4799b5860d3c257e0f5a54a6029e2e39234b1575b246fd23e8e3541b6af",
+      "source_bytes": 8388608,
+      "patch_bytes": 4275,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/large/plain": {
+      "source_sha256": "33af97af8ab121ea5c3816e883ab23ec8100fbd57da4009c2f97aa23ecee2411",
+      "target_sha256": "0a14ca05824c90cf96a967f7f58a802fba02693ec12df65daa7c634bd31e8875",
+      "patch_sha256": "3ac0d12fd6930d5ee45c06028fea8238fff990e80edda675899aefc2f4b3a129",
+      "source_bytes": 33554432,
+      "patch_bytes": 445225,
+      "target_bytes": 33550703,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/large/checked": {
+      "source_sha256": "33af97af8ab121ea5c3816e883ab23ec8100fbd57da4009c2f97aa23ecee2411",
+      "target_sha256": "0a14ca05824c90cf96a967f7f58a802fba02693ec12df65daa7c634bd31e8875",
+      "patch_sha256": "893b538ffd4b749bee2adb2e229acb1fbf840541106f4952e31b77f04e78e3fb",
+      "source_bytes": 33554432,
+      "patch_bytes": 445241,
+      "target_bytes": 33550703,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/scatter/plain": {
+      "source_sha256": "a7c5b538ebc7a0b7ed5c0bf2501a121687bd0bba19124834c8a718f6add8065b",
+      "target_sha256": "393f31d54572d37007c3993122db3eba36cc36d40a4a44ac7c014edd91b3033d",
+      "patch_sha256": "8ce6229c1f35122db890b4b0436b5943fc0e65230a92fd0af41c19627ce90ec7",
+      "source_bytes": 8388608,
+      "patch_bytes": 110585,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/scatter/checked": {
+      "source_sha256": "a7c5b538ebc7a0b7ed5c0bf2501a121687bd0bba19124834c8a718f6add8065b",
+      "target_sha256": "393f31d54572d37007c3993122db3eba36cc36d40a4a44ac7c014edd91b3033d",
+      "patch_sha256": "ad0637950f00a54a8dca91da8fbd4d816cebdc2b0ec98c416855182b214a30f5",
+      "source_bytes": 8388608,
+      "patch_bytes": 110589,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/history/plain": {
+      "source_sha256": "a7c5b538ebc7a0b7ed5c0bf2501a121687bd0bba19124834c8a718f6add8065b",
+      "target_sha256": "f773244b5dc05ae8875c0f3e925b54068177d48ba6dd7230e0dd9a2ddd1b712b",
+      "patch_sha256": "371df56b78d463b5b0bab5b9d1a7d9a8b51206707b6ad561da6d579a59ce7669",
+      "source_bytes": 8388608,
+      "patch_bytes": 44,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/history/checked": {
+      "source_sha256": "a7c5b538ebc7a0b7ed5c0bf2501a121687bd0bba19124834c8a718f6add8065b",
+      "target_sha256": "f773244b5dc05ae8875c0f3e925b54068177d48ba6dd7230e0dd9a2ddd1b712b",
+      "patch_sha256": "65fccf15068318ded246dac8f836da5d9442aea2bdb0ca9cdb3f1b23b8f09551",
+      "source_bytes": 8388608,
+      "patch_bytes": 48,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/literal/plain": {
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "target_sha256": "9597aee82bb1e7dde491767ec2f8c153c2462153e7a15fca9ba71046ef632beb",
+      "patch_sha256": "2c7a0bd2ae7a47a3abad255425b52f374f71f0705c9d3219db3101feae78bdd7",
+      "source_bytes": 0,
+      "patch_bytes": 8388634,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/literal/checked": {
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "target_sha256": "9597aee82bb1e7dde491767ec2f8c153c2462153e7a15fca9ba71046ef632beb",
+      "patch_sha256": "9a2d87276338633f5b60390b7e7d19219567c50d3377f95ad2bc71e83a8273ec",
+      "source_bytes": 0,
+      "patch_bytes": 8388638,
+      "target_bytes": 8388608,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/dense/plain": {
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "target_sha256": "d1450ac9a23f0b0ade7d5a407bb03d9141e6f8e5004432f865fc63f6a24fa404",
+      "patch_sha256": "492e97dadaa6f13b3363d2beb8fc568646ad04fedf056dcfee8937e1c7314e6c",
+      "source_bytes": 0,
+      "patch_bytes": 491540,
+      "target_bytes": 393216,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/dense/checked": {
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "target_sha256": "d1450ac9a23f0b0ade7d5a407bb03d9141e6f8e5004432f865fc63f6a24fa404",
+      "patch_sha256": "ce2115552fde2b81d0cde7ceaf053fdd7047aeb7851829f808ce1b2885fb16c4",
+      "source_bytes": 0,
+      "patch_bytes": 491544,
+      "target_bytes": 393216,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/sqlite/plain": {
+      "source_sha256": "ff80c36ef1bb44eb357c7ff1d15be77540d41c28fb671088215a6cd12785c5d3",
+      "target_sha256": "e3f5d6901e7492af4a1fc8c4d745cae84c264942524c3fbfc02b82a5ca8818c8",
+      "patch_sha256": "89876c214c040f171ca18b8afef432149af150c97e9a82d10bd5ded9664e02de",
+      "source_bytes": 9232683,
+      "patch_bytes": 33873,
+      "target_bytes": 9282866,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/sqlite/checked": {
+      "source_sha256": "ff80c36ef1bb44eb357c7ff1d15be77540d41c28fb671088215a6cd12785c5d3",
+      "target_sha256": "e3f5d6901e7492af4a1fc8c4d745cae84c264942524c3fbfc02b82a5ca8818c8",
+      "patch_sha256": "f01f46ead7af51c38b1d08f55bced155ef2a1dd4be8031539bc5ca43db4dc234",
+      "source_bytes": 9232683,
+      "patch_bytes": 33881,
+      "target_bytes": 9282866,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/sqlite-zip/plain": {
+      "source_sha256": "6cebd1d8403fc58c30e93939b246f3e6e58d0765a5cd50546f16c00fd805d2c3",
+      "target_sha256": "1d3049dd0f830a025a53105fc79fd2ab9431aea99e137809d064d8ee8356b032",
+      "patch_sha256": "1cb136280fc1d5d5e444ccbc4ee481a80d5cc7e6a7100f18dc2739aacd399781",
+      "source_bytes": 2826319,
+      "patch_bytes": 2793905,
+      "target_bytes": 2845716,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/sqlite-zip/checked": {
+      "source_sha256": "6cebd1d8403fc58c30e93939b246f3e6e58d0765a5cd50546f16c00fd805d2c3",
+      "target_sha256": "1d3049dd0f830a025a53105fc79fd2ab9431aea99e137809d064d8ee8356b032",
+      "patch_sha256": "e3dfce46a26e01d58312f8fbbe98fe88ae99f2ca01ead69a981b967604046afc",
+      "source_bytes": 2826319,
+      "patch_bytes": 2793909,
+      "target_bytes": 2845716,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/pairs/plain": {
+      "source_sha256": "8d01c8c47e4893424314acf27873231f3a068d16d83242156fdc3b62bfbb8b94",
+      "target_sha256": "036f22f6e777b32bc9d2ffb2ae9f1639123c87e10c5d76230b5126be11438c10",
+      "patch_sha256": "4b6d5fa41c8a1441ee2432c1773fbd78ad792d399a99e3bca2d5d759cf0593fb",
+      "source_bytes": 262144,
+      "patch_bytes": 316404,
+      "target_bytes": 368636,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/pairs/checked": {
+      "source_sha256": "8d01c8c47e4893424314acf27873231f3a068d16d83242156fdc3b62bfbb8b94",
+      "target_sha256": "036f22f6e777b32bc9d2ffb2ae9f1639123c87e10c5d76230b5126be11438c10",
+      "patch_sha256": "ff64cb3b35a4812f53b104fe12ebdb195718525a0d9df2188cbb7e0d4db63857",
+      "source_bytes": 262144,
+      "patch_bytes": 316408,
+      "target_bytes": 368636,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/interior/plain": {
+      "source_sha256": "a7c5b538ebc7a0b7ed5c0bf2501a121687bd0bba19124834c8a718f6add8065b",
+      "target_sha256": "1b6bd0a3edf96aa01793d9ede60f5075fa952ef09ed9d97ded4df9a47ab31131",
+      "patch_sha256": "375cb2283c4f73e9ddcfcdb267a2d573a9a775d3932faecf6fc19e03b4a1b6cd",
+      "source_bytes": 8388608,
+      "patch_bytes": 46,
+      "target_bytes": 8388609,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/interior/checked": {
+      "source_sha256": "a7c5b538ebc7a0b7ed5c0bf2501a121687bd0bba19124834c8a718f6add8065b",
+      "target_sha256": "1b6bd0a3edf96aa01793d9ede60f5075fa952ef09ed9d97ded4df9a47ab31131",
+      "patch_sha256": "7ba3b576d48933deb96a5c1b80e5184e0ddb08a903fe1e51aa440cf7e80a53c9",
+      "source_bytes": 8388608,
+      "patch_bytes": 50,
+      "target_bytes": 8388609,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/scatter-back/plain": {
+      "source_sha256": "a7c5b538ebc7a0b7ed5c0bf2501a121687bd0bba19124834c8a718f6add8065b",
+      "target_sha256": "617811a89137bd3242fc505c03cec3436cbb929ca754e4b0e3e4ff05d685730a",
+      "patch_sha256": "d4401b8b973b1165aebdccd5359826cd09fd2ce869150ab73fc328618e5484aa",
+      "source_bytes": 8388608,
+      "patch_bytes": 110594,
+      "target_bytes": 8388809,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/scatter-back/checked": {
+      "source_sha256": "a7c5b538ebc7a0b7ed5c0bf2501a121687bd0bba19124834c8a718f6add8065b",
+      "target_sha256": "617811a89137bd3242fc505c03cec3436cbb929ca754e4b0e3e4ff05d685730a",
+      "patch_sha256": "8503aaebc48a4730d9b6e4eac1ad654070b196a40394a634aeb2feae501eed77",
+      "source_bytes": 8388608,
+      "patch_bytes": 110598,
+      "target_bytes": 8388809,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/make/plain": {
+      "source_sha256": "b658a4d74912bdca3426d8fa819291fad64efdf5e1fcd6042d2f71d88e78cf5c",
+      "target_sha256": "257100c00d7c33228e5581464deef42cb86e86250094ea2ddfe0034536e4c556",
+      "patch_sha256": "4b9410d3a6295b6dfb2921b198980e764138d4abc0e66f17aa932ab3ec032a86",
+      "source_bytes": 8919040,
+      "patch_bytes": 305379,
+      "target_bytes": 9103360,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/make/checked": {
+      "source_sha256": "b658a4d74912bdca3426d8fa819291fad64efdf5e1fcd6042d2f71d88e78cf5c",
+      "target_sha256": "257100c00d7c33228e5581464deef42cb86e86250094ea2ddfe0034536e4c556",
+      "patch_sha256": "095eb4f3bd4a7a550f0896884a3469a37d7f5d8bf297d04c8db9940dc646d046",
+      "source_bytes": 8919040,
+      "patch_bytes": 305387,
+      "target_bytes": 9103360,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/make-old/plain": {
+      "source_sha256": "27678116bed88ad20838d222ec9c5a1ced747894c3a97a5ccae2ac0007a9e028",
+      "target_sha256": "b658a4d74912bdca3426d8fa819291fad64efdf5e1fcd6042d2f71d88e78cf5c",
+      "patch_sha256": "4173d58b401571d56c28ae3965076fc4735172af56499450fd60dc1337534187",
+      "source_bytes": 8919040,
+      "patch_bytes": 572519,
+      "target_bytes": 8919040,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/make-old/checked": {
+      "source_sha256": "27678116bed88ad20838d222ec9c5a1ced747894c3a97a5ccae2ac0007a9e028",
+      "target_sha256": "b658a4d74912bdca3426d8fa819291fad64efdf5e1fcd6042d2f71d88e78cf5c",
+      "patch_sha256": "a04437a4dbe3fda58f710804a5ca712cb02ae7689bf374b5e7909722be8ead17",
+      "source_bytes": 8919040,
+      "patch_bytes": 572527,
+      "target_bytes": 8919040,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/jq/plain": {
+      "source_sha256": "5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5",
+      "target_sha256": "8926c33326111bcd67a47a970b5a5db933ef9194ad925994934c639c76a0605c",
+      "patch_sha256": "db923bbf1ef7bf025bac54db0af3c20a1f59f2ab205e07dedc9cdfa9fc95fd11",
+      "source_bytes": 2319424,
+      "patch_bytes": 851551,
+      "target_bytes": 2255816,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/jq/checked": {
+      "source_sha256": "5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5",
+      "target_sha256": "8926c33326111bcd67a47a970b5a5db933ef9194ad925994934c639c76a0605c",
+      "patch_sha256": "9afbbf911456daf12173e3f8ae89e64ed8fbb9c361c5ad5e10c504faf7abe460",
+      "source_bytes": 2319424,
+      "patch_bytes": 851555,
+      "target_bytes": 2255816,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/curl/plain": {
+      "source_sha256": "1535c61b66811c025ab8f9fc5a815672aa200a60d11614a83e502bb72662a412",
+      "target_sha256": "493eae4fff257f19a7d0d29bee3b647d6eeb6df55bda8967f40358a23039448e",
+      "patch_sha256": "d69d44cf5ddafcd9ad61930f47528d6f5c52302e77e87ce396a986448efbea3b",
+      "source_bytes": 24023040,
+      "patch_bytes": 471609,
+      "target_bytes": 24176640,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    },
+    "inputs/curl/checked": {
+      "source_sha256": "1535c61b66811c025ab8f9fc5a815672aa200a60d11614a83e502bb72662a412",
+      "target_sha256": "493eae4fff257f19a7d0d29bee3b647d6eeb6df55bda8967f40358a23039448e",
+      "patch_sha256": "5410cb9d7a707860f04ecc98d7b56c544af52bbe537a6aa4deb0b3945a92bee1",
+      "source_bytes": 24023040,
+      "patch_bytes": 471621,
+      "target_bytes": 24176640,
+      "storage": {
+        "fs": "btrfs",
+        "disks": [
+          "nvme0n1"
+        ]
+      }
+    }
+  },
+  "hashes": {
+    "avx2": "32afe660aa703bdc87323fbb6c81feb05e62999a94d5e69909e99862e27a3596",
+    "avx2.verdict": "32afe660aa703bdc87323fbb6c81feb05e62999a94d5e69909e99862e27a3596",
+    "avx512": "8874656ae2bb850cef710d61fcb4ce03f36b4d1b7df4795a63fc4ecb3fffdf85",
+    "avx512.verdict": "8874656ae2bb850cef710d61fcb4ce03f36b4d1b7df4795a63fc4ecb3fffdf85",
+    "memory-c": "24a762e487093fb6d09dc91ba25aef86f4327801f141da84e80c12af23ae6d04",
+    "memory-rust": "7d954ea32369dc0f0928ebe07f474b7d489c8bdec7f66d5267fc8d255098a4e0",
+    "scalar": "d6f7ceb90a2f926a300c01da12d5f9bc6e7a167ae16c326954a7467d2a88928d",
+    "scalar.verdict": "d6f7ceb90a2f926a300c01da12d5f9bc6e7a167ae16c326954a7467d2a88928d"
+  }
+}
