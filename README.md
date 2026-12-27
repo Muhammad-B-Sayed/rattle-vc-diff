@@ -1,20 +1,42 @@
 # Rattle VCDIFF
 
-A fast [VCDIFF](https://www.rfc-editor.org/rfc/rfc3284.html) patch decoder for Linux, written in [Rattle](https://github.com/anthropics/rattle).
+A fast [VCDIFF](https://www.rfc-editor.org/rfc/rfc3284.html) patch decoder. It rebuilds a file from an older version and a patch.
 
-[**Download for Linux**](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0/rattle-vc-diff-0.1.0-linux-x86_64.tar.gz) · [Watch the demo](https://drive.google.com/file/d/1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8/view?usp=sharing) · [Download video (MP4)](https://drive.google.com/uc?export=download&id=1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8)
+| Download | Version | SHA-256 |
+| --- | --- | --- |
+| [Linux x86-64](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0/rattle-vc-diff-0.1.0-linux-x86_64.tar.gz) | 0.1.0 stable | [Checksum](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0/rattle-vc-diff-0.1.0-linux-x86_64.tar.gz.sha256) |
+| [macOS, Apple silicon](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-macos-arm64.tar.gz) | 0.1.0-preview.3 | [Checksum](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-macos-arm64.tar.gz.sha256) |
+| [Windows x64](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-windows-x86_64.zip) | 0.1.0-preview.3 | [Checksum](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-windows-x86_64.zip.sha256) |
 
-```sh
-rattle-vcdiff app-v1.bin update.vcdiff app-v2.bin
-```
+[Watch the demo](https://drive.google.com/file/d/1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8/view?usp=sharing) · [Download video (MP4)](https://drive.google.com/uc?export=download&id=1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8)
 
-This command rebuilds `app-v2.bin` from the previous version and a patch. The patch supplies the changes and tells the decoder which bytes to reuse from `app-v1.bin`.
+The Linux version is written in [Rattle](https://github.com/anthropics/rattle). It was the fastest decoder in [all 20 Linux benchmarks](#performance). Each of its three optimized decoder cores has a [machine-checked proof](#what-the-proofs-cover) that it produces the same results as a simple reference decoder.
 
-Rattle VCDIFF was the fastest decoder in [all 20 Linux benchmarks](#performance). Each of the three optimized decoder cores has a [machine-checked proof](#what-the-proofs-cover) that it produces the same results as a simple reference decoder.
+The native macOS and Windows previews are Rust translations. Each passed [7,776 patch checks and a 5 GiB file test](native/verification.md). The proofs and speed results apply only to Linux.
 
 [![Watch Rattle VCDIFF apply a software update](docs/demo.webp)](https://drive.google.com/file/d/1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8/view?usp=sharing)
 
 ## Quick start
+
+### macOS and Windows
+
+Unpack the download and open a terminal in the extracted folder. Both previews run without Linux, Rust or Rattle installed. The Mac build has no Apple notarization, and the Windows build has no publisher signature.
+
+On macOS, run this example in Terminal.
+
+```sh
+./rattle-vcdiff-native example/old.txt example/change.vcdiff hello.txt
+```
+
+On Windows, run it in PowerShell.
+
+```powershell
+.\rattle-vcdiff-native.exe example\old.txt example\change.vcdiff hello.txt
+```
+
+Open `hello.txt` to see `Hello, world!`. To apply another patch, replace the three paths with the original file, the patch and a new output file. See the [native guide](native/README.md) for size limits and examples.
+
+### Linux
 
 [Release notes](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/tag/v0.1.0) · [Build from source](docs/build.md)
 
@@ -34,7 +56,7 @@ cat hello.txt
 # Hello, world!
 ```
 
-### Apply a patch
+### Apply a patch on Linux
 
 ```sh
 bin/rattle-vcdiff OLD_FILE PATCH NEW_FILE [MAX_OUTPUT_BYTES]
@@ -107,4 +129,4 @@ python3 oracle/run_diff.py --selftest
 
 ## License
 
-[Apache License 2.0](LICENSE). The release archive includes the [project notice](NOTICE) and third-party licenses.
+[Apache License 2.0](LICENSE). Each archive includes the applicable [Linux](NOTICE) or [native](native/NOTICE) notice and third-party licenses.

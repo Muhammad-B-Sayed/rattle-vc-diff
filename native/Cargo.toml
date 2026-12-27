@@ -1,0 +1,15 @@
+[package]
+name = "rattle-vcdiff-native"
+version = "0.1.0-preview.3"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "Experimental Rust translation of the Rattle VCDIFF scalar decoder"
+
+[lib]
+path = "src/core.rs"
+
+[profile.release]
+overflow-checks = true
+codegen-units = 1
+strip = "debuginfo"
