@@ -2,6 +2,8 @@
 
 A fast [VCDIFF](https://www.rfc-editor.org/rfc/rfc3284.html) patch decoder for Linux, written in [Rattle](https://github.com/anthropics/rattle).
 
+[**Download for Linux**](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0/rattle-vc-diff-0.1.0-linux-x86_64.tar.gz) · [Watch the demo](https://drive.google.com/file/d/1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8/view?usp=sharing) · [Download video (MP4)](https://drive.google.com/uc?export=download&id=1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8)
+
 ```sh
 rattle-vcdiff app-v1.bin update.vcdiff app-v2.bin
 ```
@@ -10,11 +12,11 @@ This command rebuilds `app-v2.bin` from the previous version and a patch. The pa
 
 Rattle VCDIFF was the fastest decoder in [all 20 Linux benchmarks](#performance). Each of the three optimized decoder cores has a [machine-checked proof](#what-the-proofs-cover) that it produces the same results as a simple reference decoder.
 
-[Download for Linux](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/tag/v0.1.0) · [Watch the demo](https://drive.google.com/file/d/1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8/view?usp=sharing) · [Build from source](docs/build.md)
-
 [![Watch Rattle VCDIFF apply a software update](docs/demo.webp)](https://drive.google.com/file/d/1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8/view?usp=sharing)
 
 ## Quick start
+
+[Release notes](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/tag/v0.1.0) · [Build from source](docs/build.md)
 
 Download the [Linux x86-64 archive](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0/rattle-vc-diff-0.1.0-linux-x86_64.tar.gz) and [checksum](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0/rattle-vc-diff-0.1.0-linux-x86_64.tar.gz.sha256) into the same directory. The standalone program requires an x86-64-v3 CPU with AVX2. It runs without Rattle or Bazel.
 
