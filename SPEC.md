@@ -12,6 +12,8 @@ This document defines the exact **Profile v0** of [RFC 3284 (The VCDIFF Generic 
 - **Address Cache:** Default `s_near = 4`, `s_same = 3`, supporting `VCD_SELF` (mode 0), `VCD_HERE` (mode 1), `NEAR` (modes 2..5), and `SAME` (modes 6..8).
 - **Resource Bounds:** Caller-supplied source slice `&[u8]`, patch slice `&[u8]`, and pre-allocated output buffer `&mut [u8]`. No dynamic heap allocation inside the core decoder.
 
+The executable reference in `format/` uses vectors for clarity. The allocation rule applies to the decoder implementations. They all use the same reference result.
+
 ## Explicit Specification Disagreement Decisions
 
 ### 1. `COPY` Spanning Source Segment into Target Segment (RFC 3284 Section 5.3)
@@ -27,3 +29,10 @@ This document defines the exact **Profile v0** of [RFC 3284 (The VCDIFF Generic 
 
 ### 3. Integer Overflow & Varint Canonical Form
 - RFC 3284 Section 2 base-128 big-endian integers: decoded value must fit in `u32` (for window/section sizes) without overflow. Non-terminating varints at EOF return `Error::TruncatedVarint`; values exceeding `u32::MAX` return `Error::IntegerOverflow`.
+- Leading zero groups are allowed. Check overflow when a new byte arrives. If the available groups fit and the next byte is missing, report truncation.
+
+### 4. Window and output limits
+
+Read each integer within its enclosing section. Check unsupported window flags before conflicting sources, then validate the segment, delta and section lengths. A window must consume every data and address byte and produce exactly its declared target length.
+
+After checking the window layout, compare its target length to the remaining output space. Return `OutputTooSmall` if the window cannot fit. This check precedes any instruction error in that window and any error in a later window. Within an instruction, check the size against the declared target length before reading its data or address. Report a wrong final output length before unused section bytes.

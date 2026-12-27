@@ -1,0 +1,7 @@
+program,file,arguments,sha256
+rattle,scalar,{source} {patch} {output},4a8e1824a8af5a8001e3a980df1c1389837de758a23a6d3d891e17cbd43fa243
+lotlab-rust,lotlab-rust,{source} {patch} {output},65b7986ee84a3f54eb7c822089412551e7712761ec26856d853592dcfe923461
+oxidelta-memory,rust-patch-bench,oxidelta-memory {source} {patch} {output},f5ce8e4c696b501e8d4374b71a5a827d66d3bbba2ca25f34722011724e038f21
+rom-weaver,rom-weaver-native,{source} {patch} {output},58f5928fd3829b6514fd88951f348e2c112bfd528ff526ba4def2f0718076f21
+slap,slap,apply --raw {patch} {source} {output},534a46ce1a0cf37a78552e6a7664a1b1c3f4f5a90a59215b42910046a42d80a5
+xdeltasharp,Apply.dll,Apply.dll {source} {patch} {output},2dfc83816da7c86ce2e33d901b6401c6e472c40fbddd5baa45e55224441e1613

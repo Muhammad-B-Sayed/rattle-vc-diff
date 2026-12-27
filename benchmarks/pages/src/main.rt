@@ -1,0 +1,85 @@
+//! Diagnostic only. Read a file, copy it in memory and write a new file.
+//! Compare flat buffers, small pages and two policies for the final chunk.
+#![targets("x86_64-linux")]
+
+use std::env;
+use std::fs::{File, OpenOptions};
+use std::io::{self, Read, Write};
+
+const CHUNK: usize = 511 * 4096;
+
+fn flat(size: usize) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(CHUNK);
+    let blocks = size / 2097152;
+    bytes.reserve_exact(blocks.saturating_mul(2097152).saturating_add(CHUNK).max(size));
+    bytes
+}
+
+#[unconfined]
+fn copy() -> io::Result<u8> {
+    let mut args = env::args_os();
+    let _program = args.next();
+    let (Some(src), Some(dest), Some(mode), None) =
+        (args.next(), args.next(), args.next(), args.next()) else {
+        return Ok(2);
+    };
+    let reserved = match mode.to_str() {
+        Some("reserved") | Some("padded") | Some("grown") => true,
+        Some("flat") | Some("zeroed") => false,
+        _ => return Ok(2),
+    };
+    let padded = mode.to_str() == Some("padded");
+    let mut input = File::open(src)?;
+    let mut left = input.metadata()?.len() as usize;
+    let mut source = Vec::new();
+    let grown = mode.to_str() == Some("grown");
+    if grown {
+        let mut bytes = flat(left);
+        input.read_to_end(&mut bytes)?;
+        source.push(bytes);
+    } else if mode.to_str() == Some("flat") {
+        let mut bytes = Vec::new();
+        input.read_to_end(&mut bytes)?;
+        source.push(bytes);
+    } else {
+        while left != 0 {
+            let n = CHUNK.min(left);
+            let mut bytes = if reserved {
+                let mut block = Vec::with_capacity(if padded { CHUNK } else { n });
+                block.extend_with_copies(0u8, n);
+                block
+            } else {
+                Vec::zeroed(n)
+            };
+            input.read_exact(&mut bytes)?;
+            source.push(bytes);
+            left -= n;
+        }
+    }
+    let mut output = Vec::new();
+    for bytes in &source {
+        let block = if reserved {
+            let mut v = if grown { flat(bytes.len()) } else { Vec::with_capacity(if padded { CHUNK } else { bytes.len() }) };
+            v.extend_from_bytes(bytes);
+            v
+        } else {
+            let mut v = Vec::zeroed(bytes.len());
+            v.copy_from_slice(bytes);
+            v
+        };
+        output.push(block);
+    }
+    let mut file = OpenOptions::new().write(true).create_new(true).open(dest)?;
+    for block in &output {
+        file.write_all(block)?;
+    }
+    Ok(0)
+}
+
+#[unconfined]
+fn main() -> u8 {
+    match copy() {
+        Ok(code) => code,
+        Err(_) => 3,
+    }
+}

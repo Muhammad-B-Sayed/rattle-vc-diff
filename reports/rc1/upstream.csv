@@ -1,0 +1,58 @@
+project,example,patch_origin,source_bytes,patch_bytes,target_bytes,candidate,exit,status,stderr,source_url
+jmacd/xdelta,add_delta,published,0,14,1,scalar,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/xdelta3-test.h#L3832
+jmacd/xdelta,add_delta,published,0,14,1,avx2,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/xdelta3-test.h#L3832
+jmacd/xdelta,add_delta,published,0,14,1,avx512,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/xdelta3-test.h#L3832
+jmacd/xdelta,copy_delta,published,1,17,1,scalar,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/xdelta3-test.h#L3837
+jmacd/xdelta,copy_delta,published,1,17,1,avx2,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/xdelta3-test.h#L3837
+jmacd/xdelta,copy_delta,published,1,17,1,avx512,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/xdelta3-test.h#L3837
+jmacd/xdelta,multi_delta,published,1,26,2,scalar,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/xdelta3-test.h#L3842
+jmacd/xdelta,multi_delta,published,1,26,2,avx2,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/xdelta3-test.h#L3842
+jmacd/xdelta,multi_delta,published,1,26,2,avx512,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/xdelta3-test.h#L3842
+jmacd/xdelta,test_in_memory,pinned encoder,256,27,256,scalar,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/xdelta3-test.h#L3921
+jmacd/xdelta,test_in_memory,pinned encoder,256,27,256,avx2,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/xdelta3-test.h#L3921
+jmacd/xdelta,test_in_memory,pinned encoder,256,27,256,avx512,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/xdelta3-test.h#L3921
+jmacd/xdelta,lib_smoke,pinned encoder,4096,127,4096,scalar,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/testing/lib_smoke.c#L19
+jmacd/xdelta,lib_smoke,pinned encoder,4096,127,4096,avx2,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/testing/lib_smoke.c#L19
+jmacd/xdelta,lib_smoke,pinned encoder,4096,127,4096,avx512,0,pass,,https://github.com/jmacd/xdelta/blob/3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3/testing/lib_smoke.c#L19
+google/open-vcdiff,standard,published,159,131,178,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdecoder1_test.cc#L33
+google/open-vcdiff,standard,published,159,131,178,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdecoder1_test.cc#L33
+google/open-vcdiff,standard,published,159,131,178,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdecoder1_test.cc#L33
+google/open-vcdiff,standard-windows,published,159,176,178,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdecoder4_test.cc#L249
+google/open-vcdiff,standard-windows,published,159,176,178,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdecoder4_test.cc#L249
+google/open-vcdiff,standard-windows,published,159,176,178,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdecoder4_test.cc#L249
+google/open-vcdiff,html1-block-lt16,published,57,43,87,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L796
+google/open-vcdiff,html1-block-lt16,published,57,43,87,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L796
+google/open-vcdiff,html1-block-lt16,published,57,43,87,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L796
+google/open-vcdiff,html1-block-16-56,published,57,50,87,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L816
+google/open-vcdiff,html1-block-16-56,published,57,50,87,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L816
+google/open-vcdiff,html1-block-16-56,published,57,50,87,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L816
+google/open-vcdiff,html1-block-gt56,published,57,103,87,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L832
+google/open-vcdiff,html1-block-gt56,published,57,103,87,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L832
+google/open-vcdiff,html1-block-gt56,published,57,103,87,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L832
+google/open-vcdiff,html1-target-matching,published,57,21,256,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L849
+google/open-vcdiff,html1-target-matching,published,57,21,256,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L849
+google/open-vcdiff,html1-target-matching,published,57,21,256,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L849
+google/open-vcdiff,html1-literal,published,57,276,256,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L886
+google/open-vcdiff,html1-literal,published,57,276,256,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L886
+google/open-vcdiff,html1-literal,published,57,276,256,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L886
+google/open-vcdiff,html2-block-le8,published,18,21,18,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L989
+google/open-vcdiff,html2-block-le8,published,18,21,18,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L989
+google/open-vcdiff,html2-block-le8,published,18,21,18,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L989
+google/open-vcdiff,html2-block-gt8,published,18,34,18,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L1003
+google/open-vcdiff,html2-block-gt8,published,18,34,18,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L1003
+google/open-vcdiff,html2-block-gt8,published,18,34,18,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L1003
+google/open-vcdiff,null-dictionary,pinned encoder,0,198,178,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L219
+google/open-vcdiff,null-dictionary,pinned encoder,0,198,178,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L219
+google/open-vcdiff,null-dictionary,pinned encoder,0,198,178,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L219
+google/open-vcdiff,simple,pinned encoder,160,159,178,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L238
+google/open-vcdiff,simple,pinned encoder,160,159,178,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L238
+google/open-vcdiff,simple,pinned encoder,160,159,178,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcencoder_test.cc#L238
+google/open-vcdiff,configure-23,pinned encoder,1472,16877,1406,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdiff_test.sh#L307
+google/open-vcdiff,configure-23,pinned encoder,1472,16877,1406,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdiff_test.sh#L307
+google/open-vcdiff,configure-23,pinned encoder,1472,16877,1406,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdiff_test.sh#L307
+google/open-vcdiff,configure-29,pinned encoder,1472,92,1406,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdiff_test.sh#L377
+google/open-vcdiff,configure-29,pinned encoder,1472,92,1406,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdiff_test.sh#L377
+google/open-vcdiff,configure-29,pinned encoder,1472,92,1406,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdiff_test.sh#L377
+google/open-vcdiff,configure-30,pinned encoder,1472,92,1406,scalar,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdiff_test.sh#L393
+google/open-vcdiff,configure-30,pinned encoder,1472,92,1406,avx2,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdiff_test.sh#L393
+google/open-vcdiff,configure-30,pinned encoder,1472,92,1406,avx512,0,pass,,https://github.com/google/open-vcdiff/blob/868f459a8d815125c2457f8c74b12493853100f9/src/vcdiff_test.sh#L393

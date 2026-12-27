@@ -1,0 +1,4 @@
+case,program,samples,median_ms,ratio_to_rattle,rattle_wins,peak_mib,cpu_ms
+go,rattle,11,237.056923,1.000000,,557.398,234.85
+go,lotlab-rust,11,249.864130,1.054026,11,498.375,247.965
+go,before,11,259.980311,1.096700,11,503.355,257.869

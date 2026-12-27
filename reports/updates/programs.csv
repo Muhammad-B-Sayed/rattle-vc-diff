@@ -1,0 +1,17 @@
+suite,name,file,arguments,sha256
+normal,rattle,scalar,{source} {patch} {output},7b0d6524a99d26846bb51e27bd763cb176d9992aa09c6ad7cd484877075e3086
+normal,lotlab-rust,lotlab-rust,{source} {patch} {output},65b7986ee84a3f54eb7c822089412551e7712761ec26856d853592dcfe923461
+normal,xdelta3,xdelta3,-d -q -D -R -s {source} {patch} {output},f71b963adb45698459e4505735696464e406d7468af315c2b56358535ae8c465
+normal,open-vcdiff,vcdiff,decode --dictionary={source} --delta={patch} --target={output},20d1bd1e8899886bd610f97aae64b404f2edc96883a395493f703c0027635b3a
+normal,xdelta-rs,rust-patch-bench,xdelta-rs {source} {patch} {output},f5ce8e4c696b501e8d4374b71a5a827d66d3bbba2ca25f34722011724e038f21
+normal,before,scalar,{source} {patch} {output},7790a419587a1c99640b18c156d56c805329db4538a9cd3582f08e3d22ad9950
+pinned,rattle,scalar,{source} {patch} {output},7b0d6524a99d26846bb51e27bd763cb176d9992aa09c6ad7cd484877075e3086
+pinned,lotlab-rust,lotlab-rust,{source} {patch} {output},65b7986ee84a3f54eb7c822089412551e7712761ec26856d853592dcfe923461
+pinned,before,scalar,{source} {patch} {output},7790a419587a1c99640b18c156d56c805329db4538a9cd3582f08e3d22ad9950
+release,rattle,scalar,{source} {patch} {output} 2147483648,7b0d6524a99d26846bb51e27bd763cb176d9992aa09c6ad7cd484877075e3086
+release,lotlab-rust,lotlab-rust,{source} {patch} {output},65b7986ee84a3f54eb7c822089412551e7712761ec26856d853592dcfe923461
+release,xdelta3,xdelta3,-d -q -D -R -s {source} {patch} {output},f71b963adb45698459e4505735696464e406d7468af315c2b56358535ae8c465
+release,open-vcdiff,vcdiff,decode --max_target_file_size=2147483648 --dictionary={source} --delta={patch} --target={output},20d1bd1e8899886bd610f97aae64b404f2edc96883a395493f703c0027635b3a
+linux6,rattle,scalar,{source} {patch} {output} 2147483648,7b0d6524a99d26846bb51e27bd763cb176d9992aa09c6ad7cd484877075e3086
+linux6,lotlab-rust,lotlab-rust,{source} {patch} {output},65b7986ee84a3f54eb7c822089412551e7712761ec26856d853592dcfe923461
+linux6,before,scalar,{source} {patch} {output} 2147483648,7790a419587a1c99640b18c156d56c805329db4538a9cd3582f08e3d22ad9950

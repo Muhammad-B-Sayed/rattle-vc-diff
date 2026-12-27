@@ -1,0 +1,8 @@
+{
+    "rattle": ["build/verified/scalar", "{source}", "{patch}", "{output}"],
+    "xdelta-rs": ["benchmarks/rust/target/x86_64-unknown-linux-gnu/release/rust-patch-bench", "xdelta-rs", "{source}", "{patch}", "{output}"],
+    "oxidelta": ["benchmarks/rust/target/x86_64-unknown-linux-gnu/release/rust-patch-bench", "oxidelta", "{source}", "{patch}", "{output}"],
+    "vcdiff-decoder": ["benchmarks/rust/target/x86_64-unknown-linux-gnu/release/rust-patch-bench", "vcdiff-decoder", "{source}", "{patch}", "{output}"],
+    "xdelta3": ["build/references/xdelta3", "-d", "-q", "-D", "-R", "-s", "{source}", "{patch}", "{output}"],
+    "open-vcdiff": ["build/references/vcdiff", "decode", "--dictionary={source}", "--delta={patch}", "--target={output}"]
+}

@@ -1,0 +1,9 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "pages",
+    deps = ["@rattle//library/std"],
+    fallback = False,
+    o3 = True,
+    whole_program = True,
+)

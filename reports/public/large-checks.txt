@@ -1,0 +1,26 @@
+seeds 4096397997 through 4096414380: 98304 candidate checks passed
+{'xdelta3': 10163, 'vcdiff': 6221} reference decodes, {0: 24318, 1: 24271, 2: 8690} windows by flag
+256 distinct random opcodes in 3090981 choices
+
+scalar
+4096 windows: preserved previous output when one byte short, verified 8,192 bytes.
+4097 windows: preserved previous output when one byte short, verified 8,194 bytes.
+65 GiB: preserved previous file when one byte short, verified 69,793,218,560 streamed bytes.
+10 GiB: preserved previous file when one byte short, verified 10,737,418,240 streamed bytes.
+
+avx2
+4096 windows: preserved previous output when one byte short, verified 8,192 bytes.
+4097 windows: preserved previous output when one byte short, verified 8,194 bytes.
+65 GiB: preserved previous file when one byte short, verified 69,793,218,560 streamed bytes.
+10 GiB: preserved previous file when one byte short, verified 10,737,418,240 streamed bytes.
+
+avx512
+4096 windows: preserved previous output when one byte short, verified 8,192 bytes.
+4097 windows: preserved previous output when one byte short, verified 8,194 bytes.
+65 GiB: preserved previous file when one byte short, verified 69,793,218,560 streamed bytes.
+10 GiB: preserved previous file when one byte short, verified 10,737,418,240 streamed bytes.
+
+Regular files on tmpfs
+scalar 5 GiB: preserved previous output when one byte short, verified 5,368,709,120 bytes.
+avx2 5 GiB: preserved previous output when one byte short, verified 5,368,709,120 bytes.
+avx512 5 GiB: preserved previous output when one byte short, verified 5,368,709,120 bytes.

@@ -1,0 +1,41 @@
+December 26, 2026. Apple M3, macOS 26.6.2, translated Linux x86-64 programs
+Guest Linux 6.18.60-0-virt aarch64, one virtual CPU, 512 MiB RAM, no network or disks
+Alpine alpine-netboot-3.23.8-aarch64.tar.gz SHA-256
+141cdd55e38ec2e7702577d43c46dab2b9078554433d77595062e590fd4d75ce
+
+Successful replay, SHA-256
+7790a419587a1c99640b18c156d56c805329db4538a9cd3582f08e3d22ad9950  scalar
+0b62f703d846df590fff77ed582b14f4887b18f38b6052828e64d5f39f721968  avx2
+76e9a2039019b4614ff534f2879d9f7450bcff2b654a5afb91a290e446a16ac6  lotlab-portable
+50418383e6ab4a82b33d3d2a1913a748875af3f5b1df787adbffd474d747146b  manifest
+
+The manifest uses the rows of scalar.csv in order. Each line has four fields
+separated by spaces, followed by LF. Fields are the row number starting at 1,
+source_sha256, patch_sha256 and either target_sha256 for a decode or ERR:
+followed immediately by the observed error name. The AVX2 rows matched too.
+
+Earlier attempts stopped at 256 MiB of guest memory, at an illegal instruction
+in the host-specific Lotlab executable, or on a host memory warning. None of
+those attempts counted as a pass. The guest shut down after the final test.
+
+Final guest console markers
+VCDIFF_MAC_GUEST_START
+RATTLE_EXAMPLES_PASSED scalar 19
+PASS make scalar
+PASS curl scalar
+checked scalar 100
+checked scalar 200
+checked scalar 300
+VECTOR_CHECKS_PASSED scalar 361 valid=160
+RATTLE_EXAMPLES_PASSED avx2 19
+PASS make avx2
+PASS curl avx2
+checked avx2 100
+checked avx2 200
+checked avx2 300
+VECTOR_CHECKS_PASSED avx2 361 valid=160
+RATTLE_MAC_ALL_PASSED
+PASS make lotlab-portable
+PASS curl lotlab-portable
+VCDIFF_MAC_ALL_PASSED
+FINISH status=0

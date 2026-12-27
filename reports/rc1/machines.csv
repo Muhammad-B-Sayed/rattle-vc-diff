@@ -1,0 +1,8 @@
+host,runtime,cpu,program,sha256,scope,passed,failed
+Geekom,Linux,Ryzen 9 8945HS,scalar,4a8e1824a8af5a8001e3a980df1c1389837de758a23a6d3d891e17cbd43fa243,public fixture rows,361,0
+Geekom,Linux,Ryzen 9 8945HS,avx2,b6e4943ebfe907344e2371aaf1a08de7f99188468198af7dfce4bdb57970070b,public fixture rows,361,0
+Geekom,Linux,Ryzen 9 8945HS,avx512,86834c4b4921b0fb6b59cb8509821cfc006528d3e433baf67c9cdb2f613d0835,public fixture rows,361,0
+Mac,Rosetta in ARM Linux guest,Apple M3,scalar,4a8e1824a8af5a8001e3a980df1c1389837de758a23a6d3d891e17cbd43fa243,19 upstream + 2 file updates + 361 public + 444 generated,826,0
+Mac,Rosetta in ARM Linux guest,Apple M3,avx2,b6e4943ebfe907344e2371aaf1a08de7f99188468198af7dfce4bdb57970070b,19 upstream + 2 file updates + 361 public + 444 generated,826,0
+Windows,WSL2 Alpine 3.25.1,Intel i5-12500H,scalar,4a8e1824a8af5a8001e3a980df1c1389837de758a23a6d3d891e17cbd43fa243,47 oracle + 788 stream + 344 generated + 7128 bit changes + 62 file + 17 dense + 18 dense windows,8404,0
+Windows,WSL2 Alpine 3.25.1,Intel i5-12500H,avx2,b6e4943ebfe907344e2371aaf1a08de7f99188468198af7dfce4bdb57970070b,47 oracle + 788 stream + 344 generated + 7128 bit changes + 62 file + 17 dense + 18 dense windows,8404,0

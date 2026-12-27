@@ -1,0 +1,346 @@
+//! Dense updates with independent windows. On one CPU, a decoded prefix
+//! can occupy space the source no longer needs. Otherwise validate up front.
+//! The ordinary decoder decides errors if either optimization declines.
+
+use crate::WIDTH;
+use format::DecodeError;
+use std::{fs, io, thread};
+use std::ffi::OsStr;
+use std::io::{Seek, Write};
+use std::os::unix::fs::{FileExt, MetadataExt};
+
+const MIB: usize = 1_048_576;
+const MAX_WINDOWS: usize = 4096;
+
+// An independent window never references the output of another window.
+// Keep the complete encoding for validation and the body for ranged reads.
+#[derive(Clone, Copy)]
+struct Job<'a> {
+    encoded: &'a [u8],
+    delta: &'a [u8],
+    offset: usize,
+    length: usize,
+    size: usize,
+    cost: usize,
+}
+
+fn jobs(mut rest: &[u8], size: usize) -> Result<Vec<Job<'_>>, DecodeError> {
+    let mut result = Vec::new();
+    let mut left = size;
+    while !rest.is_empty() {
+        let start = rest;
+        let (length, offset) = match format::reader::byte(&mut rest)? {
+            0 => (0, 0),
+            1 => (format::reader::number(&mut rest)?, format::reader::number(&mut rest)?),
+            _ => return Err(DecodeError::InvalidWindowBounds),
+        };
+        let len = format::reader::number(&mut rest)?;
+        let body = format::reader::piece(&mut rest, len)?;
+        let mut delta = body;
+        let n = format::reader::number(&mut delta)?;
+        format::reader::byte(&mut delta)?;
+        format::reader::number(&mut delta)?;
+        let instructions = format::reader::number(&mut delta)?;
+        if n > left || n > 16 * MIB
+            || rest.len() >= start.len() || result.len() >= MAX_WINDOWS {
+            return Err(DecodeError::InvalidWindowBounds);
+        }
+        left -= n;
+        result.push(Job {
+            encoded: &start[..start.len() - rest.len()],
+            delta: body,
+            length,
+            offset,
+            size: n,
+            cost: instructions.saturating_add(n / 128),
+        });
+    }
+    if left != 0 {
+        return Err(DecodeError::InvalidWindowBounds);
+    }
+    Ok(result)
+}
+
+// Put the source just far enough ahead of the output for every window
+// to read its dictionary from bytes we have not overwritten.
+fn lead(jobs: &[Job<'_>], size: usize, declared: usize) -> Option<usize> {
+    let mut end: usize = 0;
+    let mut pad = declared.saturating_sub(size);
+    for job in jobs {
+        end = end.checked_add(job.size)?;
+        if job.offset.checked_add(job.length)? > size { return None; }
+        if job.length != 0 {
+            pad = pad.max(end.saturating_sub(job.offset));
+        }
+    }
+    if pad > size / 4 { return None; }
+    Some(pad)
+}
+
+#[unconfined]
+fn joined(input: &mut fs::File, jobs: &[Job<'_>], size: usize, pad: usize,
+          output: &OsStr) -> io::Result<bool> {
+    let mut bytes = files::load_shifted(input, size, pad)?;
+    if bytes.len() != size.saturating_add(pad) { return Ok(false); }
+    let mut end: usize = 0;
+    for job in jobs {
+        let next = end.saturating_add(job.size);
+        if next > bytes.len() || end > next { return Ok(false); }
+        let (written, tail) = bytes.split_at_mut(next);
+        let dictionary = if job.length == 0 {
+            &tail[..0]
+        } else {
+            let Some(dict) = files::dictionary(tail, next, pad, job.offset, job.length)
+                else { return Ok(false); };
+            dict
+        };
+        let Ok(n) = decoder::delta::<WIDTH>(dictionary, job.delta, &mut written[end..]) else {
+            return Ok(false);
+        };
+        if n != job.size { return Ok(false); }
+        end = next;
+    }
+    if end > bytes.len() { return Ok(false); }
+    fs::write(output, &bytes[..end])?;
+    Ok(true)
+}
+
+// Keep the last 80 MiB of dictionary bytes accessible, even if the next
+// window moves back. The other half lets us advance without moving bytes
+// on every window. Decline the path before opening the output if a window
+// would need anything older.
+const HISTORY: usize = 80 * MIB;
+
+fn local_ranges(jobs: &[Job<'_>]) -> bool {
+    let mut high = 0;
+    for job in jobs {
+        if job.length == 0 { continue; }
+        high = high.max(job.offset.saturating_add(job.length));
+        if high.saturating_sub(job.offset) > HISTORY { return false; }
+    }
+    true
+}
+
+#[unconfined]
+fn sliding(input: &fs::File, jobs: &[Job<'_>], out: &mut fs::File) -> io::Result<()> {
+    let mut cache = Vec::zeroed(2 * HISTORY);
+    let mut buf = workspace(jobs);
+    let mut base = 0;
+    let mut high = 0;
+    for job in jobs {
+        if cache.len() != 2 * HISTORY || high < base || high - base > cache.len()
+            || job.size > buf.len() {
+            return Err(io::Error::from(io::ErrorKind::InvalidData));
+        }
+        let dictionary = if job.length == 0 {
+            &cache[..0]
+        } else {
+            let lo = job.offset;
+            let Some(hi) = lo.checked_add(job.length) else {
+                return Err(io::Error::from(io::ErrorKind::InvalidData));
+            };
+            if lo < base || job.length > HISTORY {
+                return Err(io::Error::from(io::ErrorKind::InvalidData));
+            }
+            if hi - base > cache.len() {
+                let next = hi - HISTORY;
+                if next < high { core::slice::copy_run(&mut cache, next - base, 0, high - next); }
+                base = next;
+                high = high.max(next);
+            }
+            if hi > high {
+                input.read_exact_at(&mut cache[high - base..hi - base], high as u64)?;
+                high = hi;
+            }
+            files::dictionary(&cache, base, 0, lo, job.length)
+                .ok_or(io::Error::from(io::ErrorKind::InvalidData))?
+        };
+        let target = &mut buf[..job.size];
+        match decoder::delta::<WIDTH>(dictionary, job.delta, target) {
+            Ok(n) if n == job.size => out.write_all(target)?,
+            _ => return Err(io::Error::from(io::ErrorKind::InvalidData)),
+        }
+    }
+    Ok(())
+}
+
+// Instruction-heavy windows cost more than copies of the same size.
+// Include byte count so a few long copies still get a share of the work.
+fn split(jobs: &[Job<'_>], workers: usize) -> (usize, usize) {
+    let mut total: usize = 0;
+    for job in jobs { total = total.saturating_add(job.cost); }
+    let goal = total / workers.max(1);
+    let mut cost: usize = 0;
+    let mut count: usize = 0;
+    // At most 4096 windows of 16 MiB each, well within a 64-bit offset.
+    let mut size: usize = 0;
+    while count < jobs.len() && cost < goal {
+        size = size.saturating_add(jobs[count].size);
+        cost = cost.saturating_add(jobs[count].cost);
+        count += 1;
+    }
+    (count, size)
+}
+
+#[unconfined]
+fn validate(source_len: usize, jobs: &[Job<'_>], two: bool) -> bool {
+    if two {
+        let (count, _) = split(jobs, 2);
+        if count != 0 && count < jobs.len() {
+            let (a, b) = jobs.split_at(count);
+            return thread::scope(|scope| {
+                match thread::Builder::new().spawn_scoped(scope, move || validate(source_len, a, false)) {
+                    Ok(child) => {
+                        let done = validate(source_len, b, false);
+                        child.join() && done
+                    }
+                    Err(_) => validate(source_len, jobs, false),
+                }
+            });
+        }
+    }
+    for job in jobs {
+        if !files::valid_window(source_len, job.encoded, job.size) { return false; }
+    }
+    true
+}
+
+fn workspace(jobs: &[Job<'_>]) -> Vec<u8> {
+    let mut size: usize = 0;
+    for job in jobs {
+        size = size.max(job.size);
+    }
+    files::scratch_buffer(size)
+}
+
+fn reconstruct<'a>(source: &[u8], job: &Job<'_>, buf: &'a mut [u8]) -> io::Result<&'a [u8]> {
+    if job.size > buf.len() { return Err(io::Error::from(io::ErrorKind::InvalidData)); }
+    let mut rest = job.encoded;
+    let window = &mut buf[..job.size];
+    match decoder::window::<WIDTH>(source, &mut rest, window, 0) {
+        Ok(n) if n == job.size && rest.is_empty() => Ok(window),
+        _ => Err(io::Error::from(io::ErrorKind::InvalidData)),
+    }
+}
+
+#[unconfined]
+fn write_group(source: &[u8], jobs: &[Job<'_>], out: &fs::File, mut pos: usize) -> io::Result<()> {
+    let mut buf = workspace(jobs);
+    for job in jobs {
+        let bytes = reconstruct(source, job, &mut buf)?;
+        out.write_all_at(bytes, pos as u64)?;
+        pos = pos.checked_add(job.size).ok_or(io::Error::from(io::ErrorKind::InvalidData))?;
+    }
+    Ok(())
+}
+
+#[unconfined]
+fn dispatch(source: &[u8], jobs: &[Job<'_>], out: &fs::File, pos: usize, workers: usize) -> io::Result<()> {
+    let (count, size) = split(jobs, workers);
+    if count == 0 || count >= jobs.len() { return write_group(source, jobs, out, pos); }
+    let off = pos.checked_add(size).ok_or(io::Error::from(io::ErrorKind::InvalidData))?;
+    let (a, b) = jobs.split_at(count);
+    thread::scope(|scope| {
+        match thread::Builder::new().spawn_scoped(scope, move || write_group(source, a, out, pos)) {
+            Ok(child) => {
+                let done = if workers > 2 {
+                    dispatch(source, b, out, off, workers - 1)
+                } else {
+                    write_group(source, b, out, off)
+                };
+                child.join()?;
+                done
+            }
+            Err(_) => write_group(source, jobs, out, pos),
+        }
+    })
+}
+
+#[derive(Drop)]
+pub enum Outcome {
+    Skip,
+    Retry(Vec<u8>),
+    Written,
+}
+
+#[unconfined]
+pub fn apply(input: &mut fs::File, patch: &[u8], declared: usize, output: &OsStr) -> io::Result<Outcome> {
+    let Ok(cpus) = thread::available_parallelism() else { return Ok(Outcome::Skip); };
+    let meta = input.metadata()?;
+    let size = meta.len() as usize;
+    if !meta.is_file() || size < declared / 2 || size > 2048 * MIB {
+        return Ok(Outcome::Skip);
+    }
+    let Ok(body) = format::header(patch) else { return Ok(Outcome::Skip); };
+    let Ok(list) = jobs(body, declared) else { return Ok(Outcome::Skip); };
+    if list.len() < 4 { return Ok(Outcome::Skip); }
+    let three = cpus.get() >= 4;
+    let slice = list.as_slice();
+    // Many minor faults while loading a large patch suggest that the
+    // source will also need small pages. Split the first touches then.
+    let small_pages = patch.len() >= 16 * MIB && files::faults() > (patch.len() / 8192) as u64;
+    let readers = if cpus.get() >= 8 && small_pages { 5 } else { 1 };
+    let loaded = if cpus.get() == 1 {
+        if !small_pages && let Some(pad) = lead(slice, size, declared) {
+            if joined(input, slice, size, pad, output)? { return Ok(Outcome::Written); }
+            // The failed trial may have overwritten part of its private
+            // source copy. Retry from the unchanged file, before any write.
+            input.rewind()?;
+            return Ok(Outcome::Skip);
+        }
+        if !validate(size, slice, false) { return Ok(Outcome::Skip); }
+        if small_pages && size > 192 * MIB && local_ranges(slice) {
+            let mut out = fs::OpenOptions::new().write(true).create(true).open(output)?;
+            let dest = out.metadata()?;
+            if dest.dev() != meta.dev() || dest.ino() != meta.ino() {
+                if dest.is_file() { out.set_len(0)?; }
+                sliding(input, slice, &mut out)?;
+                return Ok(Outcome::Written);
+            }
+        }
+        Some((files::load_source(input, size, readers)?, true))
+    } else {
+        thread::scope(|scope| -> io::Result<Option<(Vec<u8>, bool)>> {
+            let check = move || validate(size, slice, three && readers == 1);
+            match thread::Builder::new().spawn_scoped(scope, check) {
+                Ok(child) => {
+                    let data = files::load_source(input, size, readers);
+                    let valid = child.join();
+                    Ok(Some((data?, valid)))
+                }
+                Err(_) => Ok(None),
+            }
+        })?
+    };
+    let Some((source, valid)) = loaded else { return Ok(Outcome::Skip); };
+    if !valid || source.len() != size {
+        // Reuse the bytes already loaded. The serial decoder selects the
+        // first error, even if a later worker finished checking first.
+        return Ok(Outcome::Retry(source));
+    }
+    // Both input files are now in memory, including for hard-linked outputs.
+    let mut out = fs::OpenOptions::new().write(true).create(true).open(output)?;
+    let regular = out.metadata()?.is_file();
+    if regular { out.set_len(0)?; }
+    if regular && cpus.get() >= 2 {
+        // A fourth writer helped instruction-heavy windows. For mostly
+        // sequential copies the extra writer competes for memory bandwidth.
+        let mut cost: usize = 0;
+        for job in slice { cost = cost.saturating_add(job.cost); }
+        let workers = if cpus.get() >= 8 && cost > (declared / 128).saturating_mul(3) {
+            4
+        } else if three {
+            3
+        } else {
+            2
+        };
+        dispatch(&source, &list, &out, 0, workers)?;
+    } else {
+        // A pipe needs a single writer in patch order.
+        let mut buf = workspace(slice);
+        for job in slice {
+            out.write_all(reconstruct(&source, job, &mut buf)?)?;
+        }
+    }
+    Ok(Outcome::Written)
+}

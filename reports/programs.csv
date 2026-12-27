@@ -1,0 +1,20 @@
+program,executable,arguments,sha256
+rattle,scalar,{source} {patch} {output},34eeaeaa02fb73a10899d62cd250690a3b524f875034fccfc094bfc3a550d37e
+xdelta-rs,rust-patch-bench,xdelta-rs {source} {patch} {output},f5ce8e4c696b501e8d4374b71a5a827d66d3bbba2ca25f34722011724e038f21
+north-rust,north-rust,{source} {patch} {output},d05b444a9d3b1bcdfc0efcaaf74a13d0389568ff17e9a9faf016caa216f348b4
+go-aesterial,go-aesterial,{source} {patch} {output},614a7a8a2946f94bc48a87e77dbf53a79475c19c06e013fec50930de851cd859
+snowflake-aot,snowflake-aot,{source} {patch} {output},04736b12e898e48d1a38eb1272936dc8c2a0d5fe816dcb7cc306926fe158ec99
+hpatchz-mem,hpatchz,-m {source} {patch} {output},e16cb667f133b64426799271be1165d879b21300983dc718d664ac5ccaf5b22c
+hpatchz,hpatchz,{source} {patch} {output},e16cb667f133b64426799271be1165d879b21300983dc718d664ac5ccaf5b22c
+xdelta3,xdelta3,-d -q -D -R -s {source} {patch} {output},f71b963adb45698459e4505735696464e406d7468af315c2b56358535ae8c465
+oxidelta,rust-patch-bench,oxidelta {source} {patch} {output},f5ce8e4c696b501e8d4374b71a5a827d66d3bbba2ca25f34722011724e038f21
+baseline,scalar,{source} {patch} {output},7a175a18739413d9fc39f1398b6c35ffaf068c2e2a0cf3b0a7157cbf2326d940
+avx512-old,avx512,{source} {patch} {output},dc2b607e73c186ac60ca323c2cdb3b7f2b461d923b4f7cfbc00e9680c5b20ceb
+vcdiff-decoder,rust-patch-bench,vcdiff-decoder {source} {patch} {output},f5ce8e4c696b501e8d4374b71a5a827d66d3bbba2ca25f34722011724e038f21
+open-vcdiff,vcdiff,decode --dictionary={source} --delta={patch} --target={output},20d1bd1e8899886bd610f97aae64b404f2edc96883a395493f703c0027635b3a
+go-godelta,go-godelta,{source} {patch} {output},1eb4e1ed4d8d6fd5c1c5a4d1d8d830087f890af799c3045f0a0da65f00711729
+oxidelta-memory,rust-patch-bench,oxidelta-memory {source} {patch} {output},f5ce8e4c696b501e8d4374b71a5a827d66d3bbba2ca25f34722011724e038f21
+ably-rust,ably-rust,{source} {patch} {output},6a13b874a8facf03d0ba13ade85693c7bbeeb85f6b14a538915e048a42534fbf
+north-memory-rust,north-memory-rust,{source} {patch} {output},ce09eb732a42179b67cfe25a5e5bc120848277979ae45ab943a7cc28fd42725d
+speedy-rust,speedy-rust,{source} {patch} {output},ff679c10cec27bd5fe7b14b1bdab0423a37e02a7e7f5da7841ecc5d7e5b883d1
+haritos-rust,haritos-rust,{source} {patch} {output},62e52e6c0c1b751604f55749581b57f5ce40ecc5c9ee95835e037c6dab195a5c

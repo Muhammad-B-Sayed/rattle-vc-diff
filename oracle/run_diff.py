@@ -1,22 +1,13 @@
 #!/usr/bin/env python3
-"""
-Independent RFC 3284 VCDIFF v0 Reference Decoder & Differential Oracle.
-
-Provides:
-1. A clean, readable RFC 3284 v0 reference implementation (strict xdelta3 semantics
-   for cross-segment COPY, plus optional open-vcdiff permissive mode for documenting
-   disagreements).
-2. Differential runner comparing a candidate binary (`--candidate`) against the
-   reference implementation (and `xdelta3` if installed) on JSON fixture corpora.
-3. Checkpoint capture (`header`, `window_meta`, `inst_stream`, `output`) so the
-   earliest divergent stage is pinpointed immediately.
-"""
+"""Check fixed VCDIFF patches against Python, live reference tools and a candidate."""
 
 from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -76,11 +67,12 @@ def encode_varint(n: int) -> bytes:
     return bytes(reversed(chunks))
 
 
-def decode_varint(buf: bytes, offset: int) -> Tuple[int, int]:
+def decode_varint(buf: bytes, offset: int, end: Optional[int] = None) -> Tuple[int, int]:
+    limit = len(buf) if end is None else min(end, len(buf))
     val = 0
     while True:
-        if offset >= len(buf):
-            raise VcdiffError("Truncated", "EOF while reading base-128 integer")
+        if not 0 <= offset < limit:
+            raise VcdiffError("TruncatedVarint", "EOF while reading base-128 integer")
         b = buf[offset]
         offset += 1
         val = (val << 7) | (b & 0x7F)
@@ -153,6 +145,8 @@ def decode_vcdiff(
     if hdr_ind != 0x00:
         raise VcdiffError("UnsupportedFeature", f"Non-zero Hdr_Indicator 0x{hdr_ind:02x}")
     checkpoints["header"] = {"version": 0, "hdr_indicator": hdr_ind}
+    if len(patch) == 5:
+        raise VcdiffError("InvalidWindowBounds", "Expected at least one window")
 
     pos = 5
     full_target = bytearray()
@@ -187,7 +181,7 @@ def decode_vcdiff(
         if delta_end > len(patch):
             raise VcdiffError("Truncated", "Window delta exceeds patch length")
 
-        target_win_len, pos = decode_varint(patch, pos)
+        target_win_len, pos = decode_varint(patch, pos, delta_end)
         if pos >= delta_end:
             raise VcdiffError("Truncated", "Missing Delta_Indicator")
         delta_ind = patch[pos]
@@ -195,9 +189,9 @@ def decode_vcdiff(
         if delta_ind != 0x00:
             raise VcdiffError("UnsupportedFeature", f"Compressed delta sections (0x{delta_ind:02x})")
 
-        data_len, pos = decode_varint(patch, pos)
-        inst_len, pos = decode_varint(patch, pos)
-        addr_len, pos = decode_varint(patch, pos)
+        data_len, pos = decode_varint(patch, pos, delta_end)
+        inst_len, pos = decode_varint(patch, pos, delta_end)
+        addr_len, pos = decode_varint(patch, pos, delta_end)
         if pos + data_len + inst_len + addr_len != delta_end:
             raise VcdiffError("InvalidWindowBounds", "Section lengths do not partition delta window")
 
@@ -263,12 +257,15 @@ def decode_vcdiff(
             raise VcdiffError(
                 "SizeMismatch", f"Produced {len(win_out)} bytes, expected {target_win_len}"
             )
+        if d_pos != data_len or a_pos != addr_len:
+            raise VcdiffError("InvalidWindowBounds", "Unused data or addresses in window")
         checkpoints["windows"].append(
             {
                 "win_ind": win_ind,
                 "seg_len": seg_len,
                 "target_win_len": target_win_len,
                 "inst_count": len(inst_log),
+                "inst_stream": inst_log,
             }
         )
         full_target.extend(win_out)
@@ -302,138 +299,212 @@ def build_window(
     return prefix + encode_varint(len(body)) + body
 
 
-def run_selftest() -> int:
-    hdr = b"\xD6\xC3\xC4\x00\x00"
+BUNDLED = Path(__file__).resolve().parents[1] / "corpus" / "rfc3284"
+TIMEOUT = 5
 
-    # Case 1: Overlapping target COPY ("ab" + COPY 6 from target offset 0 -> "abababab")
-    # Opcode 3 = ADD size 2; Opcode 22 = COPY mode 0 (SELF), size 6 (19=0, 20=4, 21=5, 22=6)
-    patch1 = hdr + build_window(
-        win_ind=0x00,
-        seg_len=0,
-        seg_pos=0,
-        target_len=8,
-        data=b"ab",
-        inst=bytes([3, 22]),
-        addr=encode_varint(0),
-    )
-    out1, _ = decode_vcdiff(b"", patch1)
-    assert out1 == b"abababab", f"Expected abababab, got {out1!r}"
 
-    # Case 2: Source COPY + RUN + ADD
-    # Source = b"hello world" (11 bytes)
-    # Opcode 21 = COPY mode 0 (SELF), size 5 -> "hello"
-    # Opcode 0, varint(3) = RUN 3 ('!') -> "!!!"
-    # Opcode 2 = ADD size 1 ('?') -> "?"
-    patch2 = hdr + build_window(
-        win_ind=0x01,
-        seg_len=11,
-        seg_pos=0,
-        target_len=9,
-        data=b"!?",
-        inst=bytes([21, 0, 3, 2]),
-        addr=encode_varint(0),
-    )
-    out2, _ = decode_vcdiff(b"hello world", patch2)
-    assert out2 == b"hello!!!?", f"Expected hello!!!?, got {out2!r}"
-
-    # Case 3: RFC 3284 vs open-vcdiff cross-segment COPY boundary disagreement
-    # Source = b"ABCD" (4 bytes). Add "EF" to target, then COPY 4 starting at addr=2 (spans src->tgt).
-    # Opcode 3 = ADD 2 ("EF"), Opcode 19 + varint(4) = COPY mode 0, size 4
-    patch3 = hdr + build_window(
-        win_ind=0x01,
-        seg_len=4,
-        seg_pos=0,
-        target_len=6,
-        data=b"EF",
-        inst=bytes([3, 19, 4]),
-        addr=encode_varint(2),
-    )
+def decode_field(value, name, key):
+    if not isinstance(value, str):
+        raise ValueError(f"{name}: missing or invalid {key}")
     try:
-        decode_vcdiff(b"ABCD", patch3, allow_cross_segment_copy=False)
-        raise AssertionError("Strict RFC 3284 must reject cross-segment COPY")
-    except VcdiffError as e:
-        assert e.code == "CrossSegmentCopy", f"Wrong error code: {e.code}"
-    out3_permissive, _ = decode_vcdiff(b"ABCD", patch3, allow_cross_segment_copy=True)
-    assert out3_permissive == b"EFCDEF", f"Permissive open-vcdiff result mismatch: {out3_permissive!r}"
+        return base64.b64decode(value, validate=True)
+    except ValueError as exc:
+        raise ValueError(f"{name}: invalid base64 in {key}") from exc
 
-    print(
-        json.dumps(
-            {
-                "selftest": "passed",
-                "cases": 3,
-                "overlapping_copy": out1.decode(),
-                "source_copy_run_add": out2.decode(),
-                "cross_segment_disagreement": {
-                    "strict_rfc3284": "Err(CrossSegmentCopy)",
-                    "permissive_open_vcdiff": out3_permissive.decode(),
-                },
-                "xdelta3_installed": shutil.which("xdelta3") is not None,
-            },
-            indent=2,
-        )
+
+def read_cases(path: Path):
+    files = sorted(path.glob("*.json")) if path.is_dir() else [path]
+    if not files:
+        raise ValueError(f"No JSON fixtures in {path}")
+    if path.resolve() == BUNDLED or (path / "SHA256SUMS").is_file():
+        # A missing file must not silently reduce the number of passing cases.
+        manifest = (path / "SHA256SUMS").read_text().splitlines()
+        actual = [f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}" for f in files]
+        if sorted(actual) != sorted(manifest):
+            raise ValueError("Bundled fixtures differ from SHA256SUMS")
+
+    seen = set()
+    for file in files:
+        cases = json.loads(file.read_text())
+        if not isinstance(cases, list) or not cases:
+            raise ValueError(f"{file}: expected a nonempty list of cases")
+        for case in cases:
+            if not isinstance(case, dict) or not isinstance(case.get("id"), str):
+                raise ValueError(f"{file}: missing case ID")
+            name = case["id"]
+            if not name.strip() or name in seen:
+                raise ValueError(f"{file}: empty or duplicate case ID {name!r}")
+            seen.add(name)
+            for key in ("expected", "xdelta3", "open_vcdiff"):
+                if key != "expected" and key not in case:
+                    continue
+                result = case.get(key)
+                error_key = "err" if key == "expected" else "reject"
+                if not isinstance(result, dict) or set(result) not in ({"ok"}, {error_key}):
+                    raise ValueError(f"{name}: invalid or missing {key}")
+                if "ok" in result:
+                    decode_field(result["ok"], name, f"{key}.ok")
+                elif not isinstance(result[error_key], str) or not result[error_key].strip():
+                    raise ValueError(f"{name}: empty {key} error")
+            source = decode_field(case.get("source_b64"), name, "source_b64")
+            patch = decode_field(case.get("patch_b64"), name, "patch_b64")
+            yield case, source, patch
+
+
+def python_result(source: bytes, patch: bytes, *, permissive=False):
+    try:
+        out, _ = decode_vcdiff(source, patch, allow_cross_segment_copy=permissive)
+    except VcdiffError as exc:
+        return {"err": exc.code}
+    return {"ok": base64.b64encode(out).decode()}
+
+
+def tool_env():
+    # XDELTA can silently supply flags such as -f, -J or a different dictionary.
+    env = os.environ.copy()
+    env.pop("XDELTA", None)
+    env["LC_ALL"] = "C"
+    return env
+
+
+def find_reference(program: str, version_flag: str, required: bool):
+    path = shutil.which(program)
+    if path is None:
+        if required:
+            raise ValueError(f"Required reference executable not found: {program}")
+        return None
+    proc = subprocess.run(
+        [path, version_flag], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        timeout=TIMEOUT, env=tool_env(), check=True,
     )
-    return 0
+    lines = proc.stdout.decode(errors="replace").splitlines()
+    if not lines:
+        raise ValueError(f"{program} reported no version")
+    return {"path": path, "version": lines[0], "checked": 0, "passed": 0}
 
 
-def run_corpus(corpus_path: Path, candidate: Optional[str]) -> int:
-    cases = json.loads(corpus_path.read_text())
-    passed = 0
-    mismatches = 0
-    for case in cases:
-        src = base64.b64decode(case["source_b64"])
-        patch = base64.b64decode(case["patch_b64"])
-        try:
-            ref_out, _ = decode_vcdiff(src, patch)
-            ref_result = {"ok": base64.b64encode(ref_out).decode()}
-        except VcdiffError as e:
-            ref_result = {"err": e.code}
+class DecoderCrash(ValueError):
+    pass
 
-        expected = case.get("expected")
-        if expected is not None and ref_result != expected:
-            print(f"ORACLE MISMATCH on {case['id']}: ref={ref_result}, expected={expected}", file=sys.stderr)
+
+def check_external(name, program, source, patch, expected):
+    with tempfile.TemporaryDirectory() as td:
+        src, delta, out = (Path(td) / f for f in ("source", "patch", "output"))
+        src.write_bytes(source)
+        delta.write_bytes(patch)
+        if name == "xdelta3":
+            command = [program, "-d", "-D", "-R", "-s", src, delta, out]
+        elif name == "open_vcdiff":
+            command = [program, "decode", f"--dictionary={src}", f"--delta={delta}", f"--target={out}"]
+        else:
+            command = [program, src, delta, out]
+
+        proc = subprocess.run(
+            command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+            timeout=TIMEOUT, env=tool_env(), stdin=subprocess.DEVNULL,
+        )
+        rc = proc.returncode
+        error = proc.stderr.decode(errors="replace").strip()
+        if rc < 0 or rc >= 128:
+            raise DecoderCrash(f"crash or signal, exit {rc}")
+        if "ok" in expected:
+            if rc != 0 or not out.is_file():
+                raise ValueError(f"expected output, exit {rc}, stderr={error[:300]!r}")
+            want = base64.b64decode(expected["ok"], validate=True)
+            with out.open("rb") as output:
+                if output.read(len(want) + 1) != want:
+                    raise ValueError(f"output differs from expected {len(want)} bytes")
+        elif "reject" in expected:
+            if rc != 1 or expected["reject"] not in error:
+                raise ValueError(f"expected {expected!r}, exit {rc}, stderr={error[:300]!r}")
+        elif name == "candidate":
+            if rc != 1 or error != f"ERR:{expected['err']}":
+                raise ValueError(f"expected {expected!r}, exit {rc}, stderr={error[:300]!r}")
+        else:
+            raise ValueError(f"missing {name} rejection diagnostic")
+
+
+def run_corpus(args):
+    path = BUNDLED if args.selftest else args.corpus
+    references = {
+        "xdelta3": find_reference(
+            args.xdelta3 if args.xdelta3 is not None else "xdelta3", "-V",
+            args.require_live or args.require_xdelta3 or args.xdelta3 is not None,
+        ),
+        "open_vcdiff": find_reference(
+            args.open_vcdiff if args.open_vcdiff is not None else "vcdiff", "--version",
+            args.require_live or args.open_vcdiff is not None,
+        ),
+    }
+    if args.candidate is not None:
+        candidate = shutil.which(args.candidate)
+        if candidate is None:
+            raise ValueError(f"Candidate executable not found: {args.candidate}")
+        references["candidate"] = {"path": candidate, "checked": 0, "passed": 0}
+
+    passed = mismatches = permissive_checks = 0
+    crashes = timeouts = 0
+    for case, source, patch in read_cases(path):
+        name, expected = case["id"], case["expected"]
+        errors = []
+        actual = python_result(source, patch)
+        if actual != expected:
+            errors.append(f"Python returned {str(actual)[:160]}, expected {str(expected)[:160]}")
+        if expected == {"err": "CrossSegmentCopy"}:
+            permissive_checks += 1
+            alternate = python_result(source, patch, permissive=True)
+            if "ok" not in alternate or alternate != case.get("open_vcdiff"):
+                errors.append(f"permissive Python returned {alternate!r}, expected {case.get('open_vcdiff')!r}")
+
+        for tool, info in references.items():
+            if info is None:
+                continue
+            # A candidate always implements the strict profile.
+            want = expected if tool == "candidate" else case.get(tool, expected)
+            info["checked"] += 1
+            try:
+                check_external(tool, info["path"], source, patch, want)
+                info["passed"] += 1
+            except subprocess.TimeoutExpired:
+                timeouts += 1
+                errors.append(f"{tool}: timeout after {TIMEOUT}s")
+            except DecoderCrash as exc:
+                crashes += 1
+                errors.append(f"{tool}: {exc}")
+            except (ValueError, OSError) as exc:
+                errors.append(f"{tool}: {exc}")
+        if errors:
+            print(f"{name}: " + "; ".join(errors), file=sys.stderr)
             mismatches += 1
-            continue
+        else:
+            passed += 1
 
-        if candidate:
-            with tempfile.TemporaryDirectory() as td:
-                src_f = Path(td) / "src.bin"
-                pat_f = Path(td) / "patch.vcdiff"
-                out_f = Path(td) / "out.bin"
-                src_f.write_bytes(src)
-                pat_f.write_bytes(patch)
-                proc = subprocess.run(
-                    [candidate, str(src_f), str(pat_f), str(out_f)],
-                    capture_output=True,
-                    text=True,
-                )
-                if "ok" in ref_result:
-                    if proc.returncode != 0 or not out_f.exists() or out_f.read_bytes() != base64.b64decode(ref_result["ok"]):
-                        print(f"CANDIDATE MISMATCH on {case['id']}: rc={proc.returncode}", file=sys.stderr)
-                        mismatches += 1
-                        continue
-                else:
-                    if proc.returncode == 0:
-                        print(f"CANDIDATE ACCEPTED INVALID {case['id']} (expected {ref_result['err']})", file=sys.stderr)
-                        mismatches += 1
-                        continue
-        passed += 1
-
-    print(json.dumps({"corpus": str(corpus_path), "passed": passed, "mismatches": mismatches}))
-    return 1 if mismatches else 0
+    report = {
+        "corpus": str(path), "cases": passed + mismatches, "passed": passed,
+        "crashes": crashes, "timeouts": timeouts,
+        "mismatches": mismatches, "permissive_python_checks": permissive_checks,
+        "xdelta3_installed": references["xdelta3"] is not None, "references": references,
+    }
+    if args.selftest:
+        report["selftest"] = "failed" if mismatches else "passed"
+    print(json.dumps(report, indent=2))
+    return int(mismatches != 0)
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--corpus", type=Path)
-    ap.add_argument("--candidate", type=str, default=None)
-    args = ap.parse_args()
-    if args.selftest:
-        return run_selftest()
-    if args.corpus:
-        return run_corpus(args.corpus, args.candidate)
-    ap.print_help()
-    return 2
+    ap = argparse.ArgumentParser(description=__doc__)
+    selection = ap.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--selftest", action="store_true", help="run the bundled RFC corpus")
+    selection.add_argument("--corpus", type=Path, help="JSON fixture file or directory")
+    ap.add_argument("--candidate", help="strict decoder accepting SOURCE PATCH OUTPUT")
+    ap.add_argument("--xdelta3", metavar="PATH", help="require this xdelta3 executable")
+    ap.add_argument("--open-vcdiff", metavar="PATH", help="require this Google vcdiff executable")
+    ap.add_argument("--require-xdelta3", action="store_true", help="fail if xdelta3 is missing")
+    ap.add_argument("--require-live", action="store_true", help="require both reference tools")
+    try:
+        return run_corpus(ap.parse_args())
+    except (ValueError, TypeError, KeyError, OSError, subprocess.SubprocessError) as exc:
+        ap.error(str(exc))
 
 
 if __name__ == "__main__":

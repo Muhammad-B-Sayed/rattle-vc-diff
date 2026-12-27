@@ -1,0 +1,16 @@
+[package]
+name = "rust-patch-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+oxidelta = {version="=0.1.4", default-features=false, features=["adler32", "simd"]}
+vcdiff-decoder = "=1.0.0"
+xdelta-rs = {version="=0.1.0", default-features=false}
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+strip = true
+panic = "abort"
