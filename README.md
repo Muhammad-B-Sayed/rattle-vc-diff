@@ -119,6 +119,14 @@ Results depend on the machine and settings. On the Go update, [disabling large m
 
 </details>
 
+### Linux 0.2 development results
+
+On a Ryzen 9 8945HS, [the second build](reports/v02/r2/README.md) beat Lotlab on all 20 patches and eight release updates with large memory pages allowed. With large pages disabled, it won 17 of 20 and six of eight. Both tests used cached files, memory-backed output and up to three logical CPUs.
+
+The Go update shows the tradeoff. Rattle finished in 182 ms and used 35 MiB of peak memory. Lotlab finished in 300 ms and used 495 MiB. Rattle used 329 ms of total CPU time across workers, compared with 298 ms for Lotlab. These figures use the normal page policy.
+
+[Earlier tests on an Intel PC](reports/v02/README.md#file-benchmarks) used the first build under WSL2. Memory pressure limited that run to three of the eight release updates. The Mac and Windows [checks on the second build](reports/v02/r2/checks/other-hosts.md) tested Linux compatibility only.
+
 ## What the proofs cover
 
 A VCDIFF instruction can copy bytes that the decoder has just written. Suppose the output starts with `ab` and the next instruction says to copy six bytes from the beginning. Copying the first `ab` makes another pair available to copy. The result is `abababab`.
@@ -131,10 +139,13 @@ The file tool can skip unused parts of the old file and process up to four indep
 
 Each 0.1.0 Linux executable passed 9,023 checks and rebuilt a 65 GiB file that matched the expected output byte for byte. The [verification report](docs/verification.md#release-candidate-1) covers damaged patches, output limits and tests of the Linux binaries on Windows via WSL2 and on an Apple Silicon Mac via a Linux virtual machine.
 
-Two Python commands check the published timings and test the patch format. Run them from the repository root.
+Each Linux 0.2 candidate executable also passed the 65 GiB test. The [second build](reports/v02/r2/README.md#what-passed) passed 98,304 randomized checks across the three programs. The extracted package passed another 28,500 checks.
+
+Run these commands from the repository root to check both sets of timings and test both patch profiles.
 
 ```sh
 python3 benchmarks/check-report.py
+python3 -B reports/v02/recheck.py
 python3 oracle/run_diff.py --selftest
 python3 oracle/run_diff.py --selftest --profile v02
 ```
