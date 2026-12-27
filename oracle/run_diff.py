@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -132,8 +133,15 @@ def decode_vcdiff(
     patch: bytes,
     *,
     allow_cross_segment_copy: bool = False,
+    profile: str = "v01",
+    capacity: Optional[int] = None,
 ) -> Tuple[bytes, dict]:
-    """Decode an RFC 3284 v0 patch and return (output_bytes, checkpoints)."""
+    """Return (output_bytes, checkpoints), optionally with a caller's output limit."""
+    if profile not in ("v01", "v02"):
+        raise ValueError(f"Unknown profile: {profile}")
+    if capacity is not None and capacity < 0:
+        raise ValueError("Negative output capacity")
+    extensions = profile == "v02"
     checkpoints: dict = {"header": None, "windows": []}
     if len(patch) < 5:
         raise VcdiffError("Truncated", "Patch shorter than 5-byte header")
@@ -142,19 +150,25 @@ def decode_vcdiff(
     if patch[3] != 0x00:
         raise VcdiffError("UnsupportedVersion", f"Version {patch[3]} != 0")
     hdr_ind = patch[4]
-    if hdr_ind != 0x00:
-        raise VcdiffError("UnsupportedFeature", f"Non-zero Hdr_Indicator 0x{hdr_ind:02x}")
+    if hdr_ind != 0 and not (extensions and hdr_ind == 4):
+        raise VcdiffError("UnsupportedFeature", f"Unsupported Hdr_Indicator 0x{hdr_ind:02x}")
     checkpoints["header"] = {"version": 0, "hdr_indicator": hdr_ind}
-    if len(patch) == 5:
+    pos = 5
+    if hdr_ind & 4:
+        app_len, pos = decode_varint(patch, pos)
+        pos += app_len
+        if pos > len(patch):
+            raise VcdiffError("Truncated", "Application header exceeds patch length")
+        checkpoints["header"]["app_len"] = app_len
+    if pos == len(patch):
         raise VcdiffError("InvalidWindowBounds", "Expected at least one window")
 
-    pos = 5
     full_target = bytearray()
 
     while pos < len(patch):
         win_ind = patch[pos]
         pos += 1
-        if win_ind & ~0x03:
+        if win_ind & ~(0x07 if extensions else 0x03):
             raise VcdiffError("UnsupportedFeature", f"Unsupported Win_Indicator 0x{win_ind:02x}")
         if (win_ind & 0x03) == 0x03:
             raise VcdiffError("InvalidWindowBounds", "Both VCD_SOURCE and VCD_TARGET set")
@@ -192,9 +206,17 @@ def decode_vcdiff(
         data_len, pos = decode_varint(patch, pos, delta_end)
         inst_len, pos = decode_varint(patch, pos, delta_end)
         addr_len, pos = decode_varint(patch, pos, delta_end)
-        if pos + data_len + inst_len + addr_len != delta_end:
+        # xdelta3 counts four fixed-width bytes inside the declared delta.
+        checksum_len = 4 if win_ind & 4 else 0
+        if pos + checksum_len + data_len + inst_len + addr_len != delta_end:
             raise VcdiffError("InvalidWindowBounds", "Section lengths do not partition delta window")
+        if capacity is not None and len(full_target) + target_win_len > capacity:
+            raise VcdiffError("OutputTooSmall", "Window exceeds remaining output capacity")
 
+        checksum = None
+        if checksum_len:
+            checksum = int.from_bytes(patch[pos:pos + checksum_len], "big")
+            pos += checksum_len
         data_sec = patch[pos : pos + data_len]
         pos += data_len
         inst_sec = patch[pos : pos + inst_len]
@@ -259,6 +281,8 @@ def decode_vcdiff(
             )
         if d_pos != data_len or a_pos != addr_len:
             raise VcdiffError("InvalidWindowBounds", "Unused data or addresses in window")
+        if checksum is not None and zlib.adler32(win_out) != checksum:
+            raise VcdiffError("ChecksumMismatch", "Target window checksum mismatch")
         checkpoints["windows"].append(
             {
                 "win_ind": win_ind,
@@ -282,13 +306,17 @@ def build_window(
     data: bytes,
     inst: bytes,
     addr: bytes,
+    checksum: Optional[int] = None,
 ) -> bytes:
+    if checksum is not None:
+        win_ind |= 4
     body = (
         encode_varint(target_len)
         + b"\x00"
         + encode_varint(len(data))
         + encode_varint(len(inst))
         + encode_varint(len(addr))
+        + (b"" if checksum is None else checksum.to_bytes(4, "big"))
         + data
         + inst
         + addr
@@ -300,6 +328,10 @@ def build_window(
 
 
 BUNDLED = Path(__file__).resolve().parents[1] / "corpus" / "rfc3284"
+EXTENSIONS = BUNDLED.parent / "v02"
+# Both legacy fixtures ADD one literal 'a'. Only the zero-length app header
+# or the valid checksum (0x00620062) caused v01 to reject them.
+V02_EXPECTED = {"app_header": {"ok": "YQ=="}, "adler32": {"ok": "YQ=="}}
 TIMEOUT = 5
 
 
@@ -312,17 +344,25 @@ def decode_field(value, name, key):
         raise ValueError(f"{name}: invalid base64 in {key}") from exc
 
 
-def read_cases(path: Path):
+def fixture_files(path: Path):
     files = sorted(path.glob("*.json")) if path.is_dir() else [path]
     if not files:
         raise ValueError(f"No JSON fixtures in {path}")
-    if path.resolve() == BUNDLED or (path / "SHA256SUMS").is_file():
+    if path.resolve() in (BUNDLED, EXTENSIONS) or (path / "SHA256SUMS").is_file():
         # A missing file must not silently reduce the number of passing cases.
         manifest = (path / "SHA256SUMS").read_text().splitlines()
         actual = [f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}" for f in files]
         if sorted(actual) != sorted(manifest):
             raise ValueError("Bundled fixtures differ from SHA256SUMS")
+    return files
 
+
+def read_cases(path: Path, *, profile="v01"):
+    if profile not in ("v01", "v02"):
+        raise ValueError(f"Unknown profile: {profile}")
+    files = fixture_files(path)
+    if profile == "v02" and path.resolve() == BUNDLED:
+        files.extend(fixture_files(EXTENSIONS))
     seen = set()
     for file in files:
         cases = json.loads(file.read_text())
@@ -348,12 +388,15 @@ def read_cases(path: Path):
                     raise ValueError(f"{name}: empty {key} error")
             source = decode_field(case.get("source_b64"), name, "source_b64")
             patch = decode_field(case.get("patch_b64"), name, "patch_b64")
+            if profile == "v02" and name in V02_EXPECTED and file.resolve().parent == BUNDLED:
+                case["expected"] = V02_EXPECTED[name].copy()
             yield case, source, patch
 
 
-def python_result(source: bytes, patch: bytes, *, permissive=False):
+def python_result(source: bytes, patch: bytes, *, permissive=False, profile="v01", capacity=None):
     try:
-        out, _ = decode_vcdiff(source, patch, allow_cross_segment_copy=permissive)
+        out, _ = decode_vcdiff(source, patch, allow_cross_segment_copy=permissive,
+                               profile=profile, capacity=capacity)
     except VcdiffError as exc:
         return {"err": exc.code}
     return {"ok": base64.b64encode(out).decode()}
@@ -444,15 +487,15 @@ def run_corpus(args):
 
     passed = mismatches = permissive_checks = 0
     crashes = timeouts = 0
-    for case, source, patch in read_cases(path):
+    for case, source, patch in read_cases(path, profile=args.profile):
         name, expected = case["id"], case["expected"]
         errors = []
-        actual = python_result(source, patch)
+        actual = python_result(source, patch, profile=args.profile)
         if actual != expected:
             errors.append(f"Python returned {str(actual)[:160]}, expected {str(expected)[:160]}")
         if expected == {"err": "CrossSegmentCopy"}:
             permissive_checks += 1
-            alternate = python_result(source, patch, permissive=True)
+            alternate = python_result(source, patch, permissive=True, profile=args.profile)
             if "ok" not in alternate or alternate != case.get("open_vcdiff"):
                 errors.append(f"permissive Python returned {alternate!r}, expected {case.get('open_vcdiff')!r}")
 
@@ -480,11 +523,14 @@ def run_corpus(args):
             passed += 1
 
     report = {
+        "profile": args.profile,
         "corpus": str(path), "cases": passed + mismatches, "passed": passed,
         "crashes": crashes, "timeouts": timeouts,
         "mismatches": mismatches, "permissive_python_checks": permissive_checks,
         "xdelta3_installed": references["xdelta3"] is not None, "references": references,
     }
+    if args.profile == "v02" and path.resolve() == BUNDLED:
+        report["extension_corpus"] = str(EXTENSIONS)
     if args.selftest:
         report["selftest"] = "failed" if mismatches else "passed"
     print(json.dumps(report, indent=2))
@@ -496,6 +542,8 @@ def main() -> int:
     selection = ap.add_mutually_exclusive_group(required=True)
     selection.add_argument("--selftest", action="store_true", help="run the bundled RFC corpus")
     selection.add_argument("--corpus", type=Path, help="JSON fixture file or directory")
+    ap.add_argument("--profile", choices=("v01", "v02"), default="v01",
+                    help="v01 (default) or v02 with application headers and xdelta3 Adler-32")
     ap.add_argument("--candidate", help="strict decoder accepting SOURCE PATCH OUTPUT")
     ap.add_argument("--xdelta3", metavar="PATH", help="require this xdelta3 executable")
     ap.add_argument("--open-vcdiff", metavar="PATH", help="require this Google vcdiff executable")

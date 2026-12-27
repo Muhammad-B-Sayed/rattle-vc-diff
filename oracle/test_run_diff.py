@@ -38,6 +38,40 @@ class IntegerTests(unittest.TestCase):
 
 
 class FixtureTests(unittest.TestCase):
+    def test_profiles_share_the_original_inputs(self):
+        legacy = {c["id"]: (s, p, c["expected"]) for c, s, p in oracle.read_cases(oracle.BUNDLED)}
+        changed = set()
+        seen = set()
+        for c, s, p in oracle.read_cases(oracle.BUNDLED, profile="v02"):
+            name = c["id"]
+            seen.add(name)
+            with self.subTest(name=name):
+                self.assertEqual(oracle.python_result(s, p, profile="v02"), c["expected"])
+                if name in legacy:
+                    self.assertEqual(legacy[name][:2], (s, p))
+                    if legacy[name][2] != c["expected"]:
+                        changed.add(name)
+                        self.assertEqual(oracle.python_result(s, p), {"err": "UnsupportedFeature"})
+                        self.assertEqual(c["expected"], {"ok": "YQ=="})
+        self.assertEqual(changed, {"app_header", "adler32"})
+        self.assertTrue(legacy.keys() <= seen)
+        self.assertTrue({"xdelta3_extensions", "xdelta3_bad_checksum", "xdelta3_bad_literal"} <= seen)
+
+    def test_checked_window_error_order(self):
+        # Checked ADD of 'a', stored checksum zero. The following flags are invalid.
+        patch = bytes.fromhex("d6 c3 c4 00 00 04 0b 01 00 01 01 00 00 00 00 00 61 02 ff")
+        for capacity, data, error in [
+            (0, patch[:-2], "Truncated"),
+            (0, patch[:9] + b"\x02" + patch[10:], "InvalidWindowBounds"),
+            (0, patch, "OutputTooSmall"),
+            (1, patch[:-2] + b"\x03\xff", "SizeMismatch"),
+            (1, patch, "ChecksumMismatch"),
+            (1, patch[:12] + bytes.fromhex("00 62 00 62") + patch[16:], "UnsupportedFeature"),
+        ]:
+            with self.subTest(error=error):
+                self.assertEqual(oracle.python_result(b"", data, profile="v02", capacity=capacity),
+                                 {"err": error})
+
     def test_empty_patch(self):
         self.assertEqual(oracle.python_result(b"", b""), {"err": "Truncated"})
 
