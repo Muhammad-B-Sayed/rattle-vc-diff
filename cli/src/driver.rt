@@ -125,7 +125,7 @@ fn run() -> io::Result<u8> {
     let estimate = output_hint(&patch_bytes, ceiling).unwrap_or(0);
     let capacity = initial.max(estimate.min(DEFAULT_LIMIT)).min(limit);
     let declared = if estimate < ceiling { estimate } else { 0 };
-    let route = if declared >= 2 * 1024 * 1024 {
+    let route = if declared >= 128 * 1024 {
         crate::dense::apply(&mut input, &patch_bytes, declared, output.as_os_str())?
     } else {
         crate::dense::Outcome::Skip

@@ -1,0 +1,2 @@
+case,format,bytes,patch_sha256,target_sha256,scalar,avx2,avx512
+pairs/linux6,xdelta,1546291200,f76dae8ee2e91f3be54d238e1535985b5d18afec20ba812dd1ee5869325a8a6d,ce551247d604edfc9d041e9e6b158b779d519e8d218191399b5c63a4311de3b3,pass,pass,pass

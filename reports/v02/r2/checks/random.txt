@@ -1,0 +1,26 @@
+plain seed 26961288735993
+seeds 26961288735993 through 26961288738040: 12288 candidate checks passed
+{'xdelta3': 1302, 'vcdiff': 746} reference decodes, {1: 3002, 0: 3105, 2: 1031} windows by flag
+256 distinct random opcodes in 386709 choices
+seeds 26961288738041 through 26961288740088: 12288 candidate checks passed
+{'xdelta3': 1262, 'vcdiff': 786} reference decodes, {0: 3049, 1: 3025, 2: 1098} windows by flag
+256 distinct random opcodes in 387573 choices
+seeds 26961288740089 through 26961288742136: 12288 candidate checks passed
+{'vcdiff': 763, 'xdelta3': 1285} reference decodes, {1: 3049, 2: 1075, 0: 3125} windows by flag
+256 distinct random opcodes in 388948 choices
+seeds 26961288742137 through 26961288744184: 12288 candidate checks passed
+{'vcdiff': 788, 'xdelta3': 1260} reference decodes, {0: 3020, 1: 3090, 2: 1114} windows by flag
+256 distinct random opcodes in 389178 choices
+checked seed 105234101332329
+seeds 105234101332329 through 105234101334376: 12288 candidate checks passed
+{'xdelta3': 1233, 'vcdiff': 815} reference decodes, {0: 3070, 1: 2940, 2: 1163} windows by flag
+256 distinct random opcodes in 387112 choices
+seeds 105234101334377 through 105234101336424: 12288 candidate checks passed
+{'vcdiff': 758, 'xdelta3': 1290} reference decodes, {0: 3070, 2: 1065, 1: 3041} windows by flag
+256 distinct random opcodes in 389297 choices
+seeds 105234101336425 through 105234101338472: 12288 candidate checks passed
+{'vcdiff': 776, 'xdelta3': 1272} reference decodes, {0: 3083, 1: 3017, 2: 1074} windows by flag
+256 distinct random opcodes in 391712 choices
+seeds 105234101338473 through 105234101340520: 12288 candidate checks passed
+{'xdelta3': 1253, 'vcdiff': 795} reference decodes, {0: 2965, 1: 3007, 2: 1145} windows by flag
+256 distinct random opcodes in 383866 choices

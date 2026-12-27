@@ -93,7 +93,7 @@ Keep `-S none`. The pinned xdelta3 encoder can otherwise add LZMA compression. T
 
 ## Performance
 
-These results describe the released Linux 0.1.0 binaries. The [0.2 benchmark protocol](benchmarks/matrix/README.md) measures both memory page settings and records total CPU time separately.
+These results describe the released Linux 0.1.0 binaries. The [0.2 test report](reports/v02/r2/README.md) covers both memory page settings, cold file reads and CPU time. The [benchmark protocol](benchmarks/matrix/README.md) explains how to reproduce the tests.
 
 Rattle VCDIFF applied a **45 MB patch** to the Go 1.19.2 archive and rebuilt the **469 MB** Go 1.19.3 archive in **190 ms**. Lotlab rxdelta took 250 ms, xdelta3 took 401 ms and Google Open-VCDIFF took 1,331 ms. All four produced identical files. These are [median times over five runs](reports/rc1/README.md#eight-software-updates).
 

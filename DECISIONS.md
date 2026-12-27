@@ -21,3 +21,4 @@
 | D17 | Use exclusive creation to decode independent windows once on new paths. | An error in a later window may finish first. Join workers and retry in order to identify the first error. Validate existing destinations before truncation. |
 | D18 | Read large independent patches one window at a time. | A bounded lookahead finds the section lengths. A legal longer header takes the ordinary route. Group small reads or reuse a bounded dictionary cache according to operation density. |
 | D19 | Keep every wire integer at 32 bits. | Raising just the source offset limit would invalidate arithmetic bounds in the proof, planner and native translation. Document this separately from aggregate file size. |
+| D20 | Read ahead on the new portion of large, sliding dictionaries. | Short, scattered requests were expensive when files started on disk. Keep the read hints separate from the checked reads, and skip hints for tiny outputs or oversized ranges. |

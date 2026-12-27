@@ -169,17 +169,17 @@ def check_reports(folders, strict=False, csv_path=None):
                 AXES["formats"], AXES["pages"], AXES["affinity"], AXES["storage"]):
             count = sum((c, fmt, pages, affinity, storage, "warm") in coverage[host] for c in cases)
             if count < len(cases):
-                issues[f"{host}: missing warm {fmt}/{pages}/{affinity}/{storage}"] += len(cases) - count
+                issues[f"{host}: below strict coverage for warm {fmt}/{pages}/{affinity}/{storage}"] += len(cases) - count
         for case in ("pairs/go", "pairs/linux6"):
             if (case, "plain", "allowed", "normal", "disk", "cold") not in coverage[host]:
-                issues[f"{host}: missing cold NVMe {case}"] += 1
+                issues[f"{host}: below strict coverage for cold NVMe {case}"] += 1
     if csv_path:
         keys = list(dict.fromkeys(k for row in records for k in row))
         with csv_path.open("x", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=keys)
             writer.writeheader()
             writer.writerows(records)
-    print(f"Verified {len(seen)} cells on {len(hosts)} host(s), {sum(failed.values())} failed probes")
+    print(f"Verified {len(seen)} cells on {len(hosts)} host(s), {sum(failed.values())} excluded compatibility probes")
     for failure, count in sorted(failed.items()):
         print("probe", count, *failure)
     for reason, count in sorted(issues.items()):

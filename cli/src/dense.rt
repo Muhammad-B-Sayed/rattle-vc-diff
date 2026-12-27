@@ -100,7 +100,7 @@ struct Input<'a> {
 #[unconfined]
 fn write_group(input: Input<'_>, first: usize, cache: Option<(&[u8], usize)>,
                jobs: &[Job<'_>], out: Option<&fs::File>, mut pos: usize, buf: &mut [u8]) -> io::Result<()> {
-    let mut queue = crate::scatter::queue_buffer();
+    let mut queue = if cache.is_none() { Some(crate::scatter::queue_buffer()) } else { None };
     let mut needed: usize = 0;
     if input.patch.is_some() {
         let last = first.checked_add(jobs.len()).ok_or(invalid())?;
@@ -110,9 +110,13 @@ fn write_group(input: Input<'_>, first: usize, cache: Option<(&[u8], usize)>,
         }
     }
     let mut storage = files::scratch_buffer(needed);
+    let mut frontier = 0usize;
     let mut index = first;
     for job in jobs {
         if job.size > buf.len() { return Err(invalid()); }
+        if cache.is_none() && input.patch.is_some() {
+            frontier = files::advise_window(input.file, job.offset, job.length, job.size, frontier);
+        }
         let delta = if let Some(patch) = input.patch {
             if index >= input.spans.len() { return Err(invalid()); }
             let (start, length) = input.spans[index];
@@ -129,7 +133,8 @@ fn write_group(input: Input<'_>, first: usize, cache: Option<(&[u8], usize)>,
             reconstruct(source, base, &frame, buf)?
         } else {
             let win = &mut buf[..job.size];
-            crate::scatter::fill(input.file, &frame, &mut queue, win)?;
+            let Some(ref mut q) = queue else { return Err(invalid()); };
+            crate::scatter::fill(input.file, &frame, q, win)?;
             &win[..]
         };
         if let Some(dest) = out {
@@ -246,7 +251,8 @@ pub fn apply(input: &mut fs::File, patch: &[u8], declared: usize, output: &OsStr
     let Ok(cpus) = thread::available_parallelism() else { return Ok(Outcome::Skip); };
     let meta = input.metadata()?;
     let size = meta.len() as usize;
-    if !meta.is_file() || size < declared / 2 || size > 2048 * MIB {
+    if !meta.is_file() || size < declared / 2 || size > 2048 * MIB
+        || (declared < 2 * MIB && size < 8 * MIB) {
         return Ok(Outcome::Skip);
     }
     let Ok(body) = format::header(patch) else { return Ok(Outcome::Skip); };

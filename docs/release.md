@@ -1,4 +1,4 @@
-# Rattle VCDIFF 0.2 development build
+# Rattle VCDIFF 0.2 development build 2
 
 This command rebuilds a file using an older version and a VCDIFF patch. It runs on Linux on an x86-64-v3 processor. You only need the executable. You can leave Rattle, Bazel and the proof checker off the machine that applies updates.
 

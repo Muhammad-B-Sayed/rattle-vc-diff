@@ -1,5 +1,7 @@
 # Linux 0.2, first candidate
 
+For the current build, see the [second candidate](r2/README.md).
+
 Candidate R1 corresponds to decoder commit `a1e59e5`. The [three program hashes](builds.sha256) identify this build. The 0.1 downloads remain separate.
 
 ## What changed

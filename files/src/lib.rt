@@ -423,7 +423,9 @@ fn populate(src: &File, w: &Window<'_>, parts: &[Part<'_>], buf: &mut [u8],
 #[unconfined]
 fn positioned(src: &File, out: &File, windows: &[Window<'_>], mut pos: usize) -> io::Result<()> {
     let mut buf = Vec::new();
+    let mut frontier = 0usize;
     for w in windows {
+        frontier = advise_window(src, w.offset, w.length, w.size, frontier);
         if buf.len() < w.size {
             buf = scratch_buffer(w.size);
         }
@@ -790,4 +792,25 @@ pub fn faults() -> u64 {
     if linux::getrusage(0, &mut data) != 0 { return 0; }
     u64::from_le_bytes([data[64], data[65], data[66], data[67],
                         data[68], data[69], data[70], data[71]])
+}
+
+
+// Ask Linux for the new portion of a sliding dictionary. Never issue
+// hints for tiny outputs or a large dictionary behind a small slice.
+// The hint is optional. Every required byte still goes through a checked
+// read and a failed hint never selects a decode error.
+#[unconfined]
+pub fn advise_window(src: &File, offset: usize, length: usize, size: usize, frontier: usize) -> usize {
+    if size < MIB || length < 4 * MIB || length > 128 * MIB
+        || length > size.saturating_mul(12) {
+        return frontier;
+    }
+    let Some(stop) = offset.checked_add(length) else { return frontier; };
+    let mut pos = offset.max(frontier);
+    while pos < stop {
+        let n = (stop - pos).min(MIB);
+        if linux::readahead(src.as_raw_fd().cast_unsigned(), pos, n) != 0 { break; }
+        pos += n;
+    }
+    stop.max(frontier)
 }

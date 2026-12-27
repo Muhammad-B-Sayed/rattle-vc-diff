@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+from statistics import median
 import subprocess
 import sys
 import tarfile
@@ -25,9 +26,9 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def unpack(name, folder):
+def unpack(archive, folder):
     folder.mkdir()
-    with tarfile.open(DATA / name, "r:gz") as tar:
+    with tarfile.open(archive, "r:gz") as tar:
         for entry in tar:
             parts = Path(entry.name).parts
             require(entry.isfile() and len(parts) == 2 and parts[0].replace("-", "_").isidentifier(),
@@ -38,16 +39,37 @@ def unpack(name, folder):
     return sorted(folder.iterdir())
 
 
-def check():
-    checks = HERE / "checks"
-    pins = {name: sha for sha, name in (line.split() for line in (HERE / "builds.sha256").read_text().splitlines())}
+def check(base):
+    data = base / "evidence"
+    checks = base / "checks"
+    pins = {name: sha for sha, name in (line.split() for line in (base / "builds.sha256").read_text().splitlines())}
     require(set(pins) == {"scalar", "avx2", "avx512"}, "Wrong program roster")
-    with (checks / "mutations.csv").open() as stream:
+    with (HERE / "checks/mutations.csv").open() as stream:
         for row in csv.DictReader(stream):
             require(row["result"] == "rejected", "Unexpected mutation outcome")
             if " -> " in row["change"]:
                 before, after = row["change"].split(" -> ", 1)
                 require(before != after, "Empty mutation")
+    if base != HERE:
+        sys.path.insert(0, str(ROOT / "benchmarks"))
+        from matrix.common import inventory
+        cases = inventory()
+        seen = set()
+        for file in sorted(checks.glob("matrix-*.csv")):
+            with file.open() as stream:
+                for row in csv.DictReader(stream):
+                    key = row["case"], row["format"]
+                    require(key not in seen, f"Duplicate matrix file check {key}")
+                    seen.add(key)
+                    ref = cases[row["case"]]
+                    require(row["target_sha256"] == ref["target_sha256"]
+                            and row["bytes"] == ref["target_bytes"]
+                            and (row["format"] != "plain" or row["patch_sha256"] == ref["patch_sha256"])
+                            and all(row[arch] == "pass" for arch in pins), f"Wrong output for {key}")
+        require(seen == {(case, fmt) for case in cases for fmt in ("plain", "checked", "xdelta")},
+                "The expected file suite includes 28 cases and three encodings")
+        check_logs(checks, pins)
+        print(f"Verified {len(seen)} file checks per executable")
     for program, sha in pins.items():
         report = json.loads((checks / f"hold-{program}.json").read_text())
         require(report["candidate_sha256"] == sha and
@@ -61,7 +83,7 @@ def check():
                 f"Unexpected accepted original count for {program}")
     with tempfile.TemporaryDirectory() as scratch:
         work = Path(scratch)
-        cli = unpack("cli.tar.gz", work / "cli")
+        cli = unpack(data / "cli.tar.gz", work / "cli")
         for folder in cli:
             meta = json.loads((folder / "manifest.json").read_text())
             require(meta["programs"]["rattle"] == pins["scalar"], "Unrecognized file decoder")
@@ -69,26 +91,137 @@ def check():
         proc = subprocess.run([sys.executable, "-B", ROOT / "benchmarks/check-report.py",
                                "--v02", *cli, "--csv", csv_path], text=True, capture_output=True)
         require(not proc.returncode, proc.stderr)
-        require(csv_path.read_text() == (DATA / "cli-summary.csv").read_text(), "File timing mismatch")
+        require(csv_path.read_text() == (data / "cli-summary.csv").read_text(), "File timing mismatch")
+        require(proc.stdout == (data / "cli-coverage.txt").read_text(), "Coverage summary mismatch")
         print(proc.stdout.splitlines()[0])
         print("See cli-coverage.txt for missing comparisons and refused patches.")
-        groups = unpack("library.tar.gz", work / "lib")
-        combined = io.StringIO()
-        writer = None
-        for folder in groups:
-            csv_path = work / (folder.name + ".csv")
-            subprocess.run([sys.executable, "-B", ROOT / "benchmarks/library/run.py", "--check", folder,
-                            "--output", csv_path], check=True, stdout=subprocess.DEVNULL)
-            with csv_path.open() as stream:
-                rows = csv.DictReader(stream)
-                if writer is None:
-                    writer = csv.DictWriter(combined, fieldnames=["set", *rows.fieldnames], lineterminator="\n")
-                    writer.writeheader()
-                for row in rows:
-                    writer.writerow({"set": folder.name} | row)
-        require(combined.getvalue() == (DATA / "library-summary.csv").read_text(), "Library timing mismatch")
-        print(f"Recomputed {len(groups)} in-process series")
-    short = DATA / "short"
+        if base == HERE:
+            check_library(work)
+        else:
+            check_tables(base, csv_path, cases)
+    check_short(data / "short", pins)
+
+
+def check_logs(checks, pins):
+    """Check recorded counts. Replaying the full tests still requires the binaries."""
+    proof = (checks / "proof-and-cli.txt").read_text().splitlines()
+    for line in ("Passed 58 checksummed file and error-order checks",
+                 "Passed 11488 single-bit changes ", "788 file checks passed"):
+        require(sum(x.startswith(line) for x in proof) == len(pins), f"Missing test result: {line}")
+    mutations = (checks / "mutation-results.txt").read_text().splitlines()
+    require(sum(x.startswith("rejected ") for x in mutations) == 15, "Incomplete mutation log")
+    large = (checks / "large.txt").read_text().splitlines()
+    ahead = (checks / "read-ahead.txt").read_text().splitlines()
+    for name in pins:
+        require(large.count(f"checking {name}") == 1 and
+                f"{name} passed 12 read-ahead and fallback checks" in ahead, f"Missing {name} results")
+    require(sum(x.endswith("verified 69,793,218,560 streamed bytes.") for x in large) == len(pins),
+            "Missing 65 GiB test")
+    random = (checks / "random.txt").read_text()
+    require(random.count("12288 candidate checks passed") == random.count("256 distinct random opcodes") == 8,
+            "Incomplete random checks")
+    require("Passed 28500 checks on 3 executables." in (checks / "package.txt").read_text(),
+            "Missing extracted archive checks")
+
+
+def check_tables(base, path, cases):
+    """Recompute the R2 tables from checked measurements, including every loss."""
+    with path.open() as stream:
+        groups = {}
+        for row in csv.DictReader(stream):
+            require(row["status"] == "ok", "Unexpected exclusion in the R2 comparison")
+            key = tuple(row[k] for k in ("case", "format", "pages", "affinity", "storage", "cache"))
+            group = groups.setdefault(key, {})
+            require(row["program"] not in group, f"Duplicate measurement for {key}")
+            group[row["program"]] = row
+
+    lines = (base / "README.md").read_text().splitlines()
+
+    def match(label, fields):
+        expected = "| " + " | ".join([label, *fields]) + " |"
+        require(lines.count(expected) == 1, f"Expected table row {expected}")
+
+    def win(group, fmt):
+        rivals = {"lotlab-rust"}
+        if fmt == "checked":
+            rivals.update(("xdelta3", "hpatchz"))
+        require(group.keys() == rivals | {"rattle"}, "Unexpected comparison group")
+        return float(group["rattle"]["median_ms"]) < min(float(group[x]["median_ms"]) for x in rivals)
+
+    with (DATA / "cli-summary.csv").open() as stream:
+        cold = {(r["host"], r["case"]): r for r in csv.DictReader(stream)
+                if r["cache"] == "cold" and r["program"] == "rattle"}
+    for case, label in (("pairs/go", "Go"), ("pairs/linux6", "Linux 6")):
+        group = groups[case, "plain", "allowed", "normal", "disk", "cold"]
+        ours = group["rattle"]
+        runs = (cold[ours["host"], case], ours, group["lotlab-rust"])
+        match(label, [f"{float(r['median_ms']) / 1000:.2f} s" for r in runs])
+
+    for label, prefix, storage, fmt in (
+        ("20 patches, memory-backed output", "inputs/", "tmpfs", "plain"),
+        ("20 patches, disk output", "inputs/", "disk", "plain"),
+        ("Eight release updates, memory-backed output", "pairs/", "tmpfs", "plain"),
+        ("20 checksummed patches, memory-backed output", "inputs/", "tmpfs", "checked"),
+    ):
+        names = [x for x in cases if x.startswith(prefix)]
+        fields = []
+        for pages in ("allowed", "off"):
+            for cpu in ("normal", "single"):
+                if fmt == "checked" and cpu == "single":
+                    fields.append("Not timed")
+                    continue
+                wins = sum(win(groups[x, fmt, pages, cpu, storage, "warm"], fmt) for x in names)
+                fields.append(f"{wins}/{len(names)}")
+        match(label, fields)
+
+    for label in ("curl", "FFmpeg", "PostgreSQL", "TensorFlow", "Go", "GCC", "Linux 5", "Linux 6"):
+        case = "pairs/" + label.lower().replace(" ", "")
+        group = groups[case, "plain", "allowed", "normal", "tmpfs", "warm"]
+        runs = (group["rattle"], group["lotlab-rust"])
+        fields = [f"{float(r[k]):,.0f}" for k in ("median_ms", "cpu_ms") for r in runs]
+        fields.extend(f"{float(r['peak_rss_KiB']) / 1024:,.1f}" for r in runs)
+        match(label, fields)
+
+    with (DATA / "library-summary.csv").open() as stream:
+        rows = list(csv.DictReader(stream))
+    for mode, label in (("scalar", "Scalar"), ("avx2", "AVX2"), ("avx512", "AVX-512"),
+                        ("xdelta3", "xdelta3"), ("open-vcdiff", "Open-VCDIFF"),
+                        ("hpatchz", "hpatchz"), ("retroarch", "RetroArch"),
+                        ("zaza", "Zaza"), ("lotlab", "Lotlab"), ("oxidelta", "Oxidelta")):
+        fields = []
+        for fmt in ("plain", "checked"):
+            subset = [r for r in rows if r["mode"] == mode and r["format"] == fmt]
+            require({r["case"] for r in subset} == {c for c in cases if c.startswith("inputs/")}
+                    and len(subset) == 20, f"Incomplete library results for {mode}/{fmt}")
+            if all(r["status"] == "rejected" for r in subset):
+                fields.append("Rejected")
+            else:
+                require(all(r["status"] == "ok" for r in subset), f"Partial results for {mode}/{fmt}")
+                fields.append(f"{median(float(r['GB_per_s']) for r in subset):.2f}")
+        match(label, fields)
+    print("Verified R2 win counts, release timings, memory and library tables")
+
+
+def check_library(work):
+    groups = unpack(DATA / "library.tar.gz", work / "lib")
+    combined = io.StringIO()
+    writer = None
+    for folder in groups:
+        csv_path = work / (folder.name + ".csv")
+        subprocess.run([sys.executable, "-B", ROOT / "benchmarks/library/run.py", "--check", folder,
+                        "--output", csv_path], check=True, stdout=subprocess.DEVNULL)
+        with csv_path.open() as stream:
+            rows = csv.DictReader(stream)
+            if writer is None:
+                writer = csv.DictWriter(combined, fieldnames=["set", *rows.fieldnames], lineterminator="\n")
+                writer.writeheader()
+            for row in rows:
+                writer.writerow({"set": folder.name} | row)
+    require(combined.getvalue() == (DATA / "library-summary.csv").read_text(), "Library timing mismatch")
+    print(f"Recomputed {len(groups)} in-process series")
+
+
+def check_short(short, pins):
     manifest = json.loads((short / "manifest.json").read_text())
     require(manifest["programs"]["rattle"] == pins["scalar"] and manifest["rounds"] == 200 and
             digest(short / "runs.csv") == manifest["runs"], "Short-copy evidence mismatch")
@@ -110,4 +243,6 @@ def check():
 
 
 if __name__ == "__main__":
-    check()
+    for name, folder in (("R1", HERE), ("R2", HERE / "r2")):
+        print(name)
+        check(folder)
