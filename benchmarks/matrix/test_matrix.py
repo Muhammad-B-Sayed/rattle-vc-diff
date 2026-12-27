@@ -6,12 +6,18 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from matrix.common import STATS, order
+from matrix.common import STATS, normal_rejection, order
 from matrix.prepare import checked_patch
 from matrix.report import check_cell, summary
 
 
 class MatrixTests(unittest.TestCase):
+    def test_signals_are_never_refusals(self):
+        self.assertTrue(normal_rejection("bad input\nDecoder wait status 256"))
+        for status in (0, 9, 11, 132, 139, 65536):
+            self.assertFalse(normal_rejection(f"Decoder wait status {status}"))
+        self.assertFalse(normal_rejection("Decoder wait status 256\nother failure"))
+
     def test_empty_and_one_byte_windows(self):
         plain = bytes.fromhex("d6 c3 c4 00 00 00 05 00 00 00 00 00 00 07 01 00 01 01 00 61 02")
         checked = bytes.fromhex("d6 c3 c4 00 00 04 09 00 00 00 00 00 00 00 00 01 "

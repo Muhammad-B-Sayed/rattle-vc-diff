@@ -15,7 +15,7 @@ import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from matrix.common import AXES, PROGRAMS, ROOT, STATS, cells, commands, digest, inventory, order, require
+from matrix.common import AXES, PROGRAMS, ROOT, STATS, cells, commands, digest, inventory, normal_rejection, order, require
 from matrix.prepare import checked_patch, integer
 
 MINCORE = ctypes.CDLL(None, use_errno=True).mincore
@@ -130,8 +130,9 @@ def measure(args, cell, program, command, paths, directory, info):
         guard()
         result = dict(program=program, resident=resident_pages, total=total)
         if proc.returncode:
-            message = proc.stderr.decode(errors="replace").strip()[:512]
+            message = proc.stderr.decode(errors="replace").strip()[-512:]
             require(proc.returncode == 4, f"timer failed: {message}")
+            require(normal_rejection(message), f"decoder signaled or timed out: {message}")
             return result | dict(status="decoder_error", error=message)
         if not out.is_file() or out.stat().st_size != info["target_bytes"]:
             return result | dict(status="wrong_size")

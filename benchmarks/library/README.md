@@ -56,6 +56,10 @@ output ceiling. The adapter frees the result with the same allocator after
 the timed call. Larger outputs are excluded when the upstream decoder rejects
 them. The C++ adapter uses the same executable for the four C/C++ modes.
 
+The C, C++, Rust and Zig library builds target x86-64-v3, as do the
+default Linux Rattle executables. The AVX-512 result uses a different
+processor target and appears separately.
+
 ## What the clock includes
 
 - Rattle calls the proved scalar, AVX2 or AVX-512 entry point with a reusable
@@ -72,7 +76,7 @@ them. The C++ adapter uses the same executable for the four C/C++ modes.
   reserved output vector. Oxidelta 0.1.4 uses its fast decode_all API.
   RetroArch 69d9362 uses vcdiff_decode. The latter two allocate their returned
   output as part of the API call. Their final output release is outside the
-  clock. The Zig toolchain was unavailable, so Zaza is unmeasured.
+  clock. With the Zig option, Zaza also allocates inside the timed call.
 
 Input reads, caller buffer reservation and prefill, equality tests and output
 writes are outside the clock. Internal allocations and copies stay inside.

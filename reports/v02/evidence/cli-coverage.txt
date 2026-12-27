@@ -1,0 +1,78 @@
+Verified 399 cells on 2 host(s), 100 failed probes
+probe 8 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 1048576 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 110589 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 110598 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 114247 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 13205 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 14366 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 27 Decoder wait status 256
+probe 8 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 305387 Decoder wait status 256
+probe 8 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 316408 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 33 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 33881 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 4275 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 445241 Decoder wait status 256
+probe 8 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 471621 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 48 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 491544 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 50 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 572527 Decoder wait status 256
+probe 4 open-vcdiff checked decoder_error ERROR: The length of the delta encoding does not match the size of the header plus the sizes of the data sections Error trying to decode data chunk of length 851555 Decoder wait status 256
+probe 2 open-vcdiff xdelta decoder_error ERROR: Win_Indicator must not have both VCD_SOURCE and VCD_TARGET set Error trying to decode data chunk of length 305403 Decoder wait status 256
+probe 2 open-vcdiff xdelta decoder_error ERROR: Win_Indicator must not have both VCD_SOURCE and VCD_TARGET set Error trying to decode data chunk of length 370546 Decoder wait status 256
+probe 2 open-vcdiff xdelta decoder_error ERROR: Win_Indicator must not have both VCD_SOURCE and VCD_TARGET set Error trying to decode data chunk of length 471637 Decoder wait status 256
+probe 2 open-vcdiff xdelta decoder_error ERROR: Win_Indicator must not have both VCD_SOURCE and VCD_TARGET set Error trying to decode data chunk of length 478301 Decoder wait status 256
+gap 1 5d2c9c634752ed25: missing cold NVMe pairs/go
+gap 1 5d2c9c634752ed25: missing cold NVMe pairs/linux6
+gap 28 5d2c9c634752ed25: missing warm checked/allowed/normal/disk
+gap 28 5d2c9c634752ed25: missing warm checked/allowed/normal/tmpfs
+gap 28 5d2c9c634752ed25: missing warm checked/allowed/single/disk
+gap 28 5d2c9c634752ed25: missing warm checked/allowed/single/tmpfs
+gap 28 5d2c9c634752ed25: missing warm checked/off/normal/disk
+gap 28 5d2c9c634752ed25: missing warm checked/off/normal/tmpfs
+gap 28 5d2c9c634752ed25: missing warm checked/off/single/disk
+gap 28 5d2c9c634752ed25: missing warm checked/off/single/tmpfs
+gap 28 5d2c9c634752ed25: missing warm plain/allowed/normal/disk
+gap 28 5d2c9c634752ed25: missing warm plain/allowed/normal/tmpfs
+gap 28 5d2c9c634752ed25: missing warm plain/allowed/single/disk
+gap 28 5d2c9c634752ed25: missing warm plain/allowed/single/tmpfs
+gap 28 5d2c9c634752ed25: missing warm plain/off/normal/disk
+gap 28 5d2c9c634752ed25: missing warm plain/off/normal/tmpfs
+gap 28 5d2c9c634752ed25: missing warm plain/off/single/disk
+gap 28 5d2c9c634752ed25: missing warm plain/off/single/tmpfs
+gap 28 5d2c9c634752ed25: missing warm xdelta/allowed/normal/disk
+gap 28 5d2c9c634752ed25: missing warm xdelta/allowed/normal/tmpfs
+gap 28 5d2c9c634752ed25: missing warm xdelta/allowed/single/disk
+gap 28 5d2c9c634752ed25: missing warm xdelta/allowed/single/tmpfs
+gap 28 5d2c9c634752ed25: missing warm xdelta/off/normal/disk
+gap 28 5d2c9c634752ed25: missing warm xdelta/off/normal/tmpfs
+gap 28 5d2c9c634752ed25: missing warm xdelta/off/single/disk
+gap 28 5d2c9c634752ed25: missing warm xdelta/off/single/tmpfs
+gap 1 dd92e1c7a82868fb: missing cold NVMe pairs/go
+gap 1 dd92e1c7a82868fb: missing cold NVMe pairs/linux6
+gap 25 dd92e1c7a82868fb: missing warm checked/allowed/normal/disk
+gap 8 dd92e1c7a82868fb: missing warm checked/allowed/normal/tmpfs
+gap 25 dd92e1c7a82868fb: missing warm checked/allowed/single/disk
+gap 8 dd92e1c7a82868fb: missing warm checked/allowed/single/tmpfs
+gap 25 dd92e1c7a82868fb: missing warm checked/off/normal/disk
+gap 8 dd92e1c7a82868fb: missing warm checked/off/normal/tmpfs
+gap 25 dd92e1c7a82868fb: missing warm checked/off/single/disk
+gap 8 dd92e1c7a82868fb: missing warm checked/off/single/tmpfs
+gap 8 dd92e1c7a82868fb: missing warm plain/allowed/normal/disk
+gap 8 dd92e1c7a82868fb: missing warm plain/allowed/normal/tmpfs
+gap 8 dd92e1c7a82868fb: missing warm plain/allowed/single/disk
+gap 8 dd92e1c7a82868fb: missing warm plain/allowed/single/tmpfs
+gap 8 dd92e1c7a82868fb: missing warm plain/off/normal/disk
+gap 8 dd92e1c7a82868fb: missing warm plain/off/normal/tmpfs
+gap 8 dd92e1c7a82868fb: missing warm plain/off/single/disk
+gap 8 dd92e1c7a82868fb: missing warm plain/off/single/tmpfs
+gap 28 dd92e1c7a82868fb: missing warm xdelta/allowed/normal/disk
+gap 24 dd92e1c7a82868fb: missing warm xdelta/allowed/normal/tmpfs
+gap 28 dd92e1c7a82868fb: missing warm xdelta/allowed/single/disk
+gap 28 dd92e1c7a82868fb: missing warm xdelta/allowed/single/tmpfs
+gap 28 dd92e1c7a82868fb: missing warm xdelta/off/normal/disk
+gap 24 dd92e1c7a82868fb: missing warm xdelta/off/normal/tmpfs
+gap 28 dd92e1c7a82868fb: missing warm xdelta/off/single/disk
+gap 28 dd92e1c7a82868fb: missing warm xdelta/off/single/tmpfs
+gap 139 missing required comparisons
+Coverage incomplete

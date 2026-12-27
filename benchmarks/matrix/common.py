@@ -2,6 +2,8 @@
 import csv
 import hashlib
 import itertools
+import os
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +23,16 @@ STATS = ("ms", "user_ms", "sys_ms", "rss_KiB", "minor_faults", "major_faults",
 def require(test, message):
     if not test:
         raise ValueError(message)
+
+
+def normal_rejection(message):
+    # time-one emits the native wait status. Signals, including the timer's
+    # SIGKILL, must abort the series even during compatibility checks.
+    match = re.search(r"Decoder wait status (\d{1,5})$", message)
+    if not match:
+        return False
+    status = int(match[1])
+    return 0 < status <= 65535 and os.WIFEXITED(status) and os.WEXITSTATUS(status) != 0
 
 
 def digest(path):

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 from statistics import median
 
-from .common import AXES, PROGRAMS, STATS, cells, commands, digest, inventory, order, require
+from .common import AXES, PROGRAMS, STATS, cells, commands, digest, inventory, normal_rejection, order, require
 
 
 def check_manifest(meta, cases):
@@ -59,6 +59,8 @@ def check_cell(meta, cell, lines):
             require(row["total"] == total and row["resident"] == (0 if cache == "cold" else total),
                     f"{ident}: invalid input residency")
             if row["status"] != "ok":
+                if row["status"] == "decoder_error":
+                    require(normal_rejection(row.get("error", "")), f"{ident}: decoder signaled or timed out")
                 require(number == 0 and name != "rattle" and not set(STATS).intersection(row)
                         and row["status"] in ("decoder_error", "wrong_size", "wrong_output"),
                         f"{ident}: unexpected failure")

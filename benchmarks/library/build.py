@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the checked Rattle entry points and local native library adapters."""
 import argparse
+import os
 import json
 from pathlib import Path
 import runpy
@@ -67,12 +68,13 @@ def native(args, work):
         shutil.copyfile(code, work / "xdelta.zig")
         shutil.copyfile(HERE / "zaza.zig", work / "zaza.zig")
         obj = work / "zaza.o"
-        run(args.zig, "build-obj", "-j1", "-O", "ReleaseFast", "-lc", "--dep", "libzaza",
+        run(args.zig, "build-obj", "-j1", "-O", "ReleaseFast", "-mcpu=x86_64_v3", "-lc", "--dep", "libzaza",
             f"-Mroot={work / 'zaza.zig'}", f"-Mlibzaza={HERE / 'libzaza.zig'}", f"-femit-bin={obj}")
         options.append(f"-DZAZA_OBJECT={obj}")
     cmake = work / "cmake"
     run("cmake", "-S", HERE, "-B", cmake, f"-DSOURCES={sources}",
-        "-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DCMAKE_BUILD_TYPE=Release", *options)
+        "-DCMAKE_POLICY_VERSION_MINIMUM=3.5", "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_FLAGS=-march=x86-64-v3", "-DCMAKE_CXX_FLAGS=-march=x86-64-v3", *options)
     run("cmake", "--build", cmake, "-j1", "--target", "memory-c")
     shutil.copy2(cmake / "memory-c", args.output)
 
@@ -88,6 +90,8 @@ def native(args, work):
             dest.parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(src, dest)
     shutil.copytree(HERE / "rust", work / "rust", ignore=shutil.ignore_patterns("target"))
+    os.environ.pop("CARGO_ENCODED_RUSTFLAGS", None)
+    os.environ["RUSTFLAGS"] = "-C target-cpu=x86-64-v3"
     run("cargo", "build", "--offline", "--locked", "--release", "--jobs", "1",
         "--manifest-path", work / "rust/Cargo.toml", "--target-dir", work / "target")
     shutil.copy2(work / "target/release/memory-rust", args.output)

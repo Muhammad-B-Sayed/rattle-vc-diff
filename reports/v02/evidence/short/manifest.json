@@ -1,0 +1,12 @@
+{
+  "cpu": 6,
+  "kernel": "7.3.10-6-omarchy",
+  "timer": "10e07e84eca8e0abea0e06756df73ec7feb39375d823979838fff62524550eee",
+  "programs": {
+    "rattle": "58825279e71b79f5881239c4fdf370ce2e540860babf45297188f65f0469507b",
+    "zaza": "a03603e9416923569767028a2f17751e354dfd2a6362b1aa178bd5964fc7f231",
+    "retroarch": "ad4a4fcd38229046f0e1570d0f5f31f876ca9f007b7612ecf65df597545e0bea"
+  },
+  "rounds": 200,
+  "runs": "b347151f7e7ce33ffd6f300421a6622d330f73ba28032288af03d368c3eff48b"
+}
