@@ -1,0 +1,48 @@
+{
+  "host": "Linux",
+  "arch": "x86_64",
+  "kernel": "7.0.0-1020-azure",
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "mode": "memory",
+  "pages": null,
+  "rounds": 4,
+  "binaries": {
+    "native": "ac8421a04960024cff062cfb12d8522f47063047d59072ed1a7467d179821f5e",
+    "xdelta3": "ba067f38289b6e320af305bf89451e2fb5b8f11f91ae0d6b9482b5c0c8e165c8",
+    "open-vcdiff": "ba067f38289b6e320af305bf89451e2fb5b8f11f91ae0d6b9482b5c0c8e165c8",
+    "lotlab": "61d4c0cc1022e7572a9ff4fe6b050f9ff8f0d01b968077a3396c1e3d4905f9e4",
+    "oxidelta": "61d4c0cc1022e7572a9ff4fe6b050f9ff8f0d01b968077a3396c1e3d4905f9e4"
+  },
+  "cases": [
+    "inputs/small",
+    "inputs/edits",
+    "inputs/fixed",
+    "inputs/overlap",
+    "inputs/partial",
+    "inputs/mixed",
+    "inputs/large",
+    "inputs/scatter",
+    "inputs/history",
+    "inputs/literal",
+    "inputs/dense",
+    "inputs/sqlite",
+    "inputs/sqlite-zip",
+    "inputs/pairs",
+    "inputs/interior",
+    "inputs/scatter-back",
+    "inputs/make",
+    "inputs/make-old",
+    "inputs/jq",
+    "inputs/curl"
+  ],
+  "formats": [
+    "plain",
+    "checked"
+  ],
+  "iterations": 7
+}

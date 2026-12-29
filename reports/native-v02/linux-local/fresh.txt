@@ -1,0 +1,2 @@
+1024 seeds starting at 725000, 256 distinct random opcodes
+6240 cases on both fresh and existing paths. {'ok': 1412, 'OutputTooSmall': 1459, 'ChecksumMismatch': 359, 'TruncatedVarint': 34, 'Truncated': 1435, 'InvalidWindowBounds': 28, 'UnsupportedFeature': 693, 'InvalidAddress': 731, 'SizeMismatch': 49, 'IntegerOverflow': 15, 'CrossSegmentCopy': 21, 'InvalidMagic': 3, 'UnsupportedVersion': 1}

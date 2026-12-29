@@ -1,0 +1,41 @@
+{
+  "host": "Windows",
+  "arch": "AMD64",
+  "kernel": "2025Server",
+  "affinity": null,
+  "mode": "process",
+  "pages": null,
+  "rounds": 9,
+  "binaries": {
+    "native": "d3ed76b655187dd54929a571f613d69dab072ca62b07333212970ca3a15d88b4",
+    "xdelta3": "0d62a421b609131cf446b74ddf68e07b6894b361a317a383b7d99e2537958fae",
+    "lotlab": "27c7138044b81e96631b516d8820fd79e4be64c1bec5f515eba8a425cb5a5111"
+  },
+  "cases": [
+    "inputs/small",
+    "inputs/edits",
+    "inputs/fixed",
+    "inputs/overlap",
+    "inputs/partial",
+    "inputs/mixed",
+    "inputs/large",
+    "inputs/scatter",
+    "inputs/history",
+    "inputs/literal",
+    "inputs/dense",
+    "inputs/sqlite",
+    "inputs/sqlite-zip",
+    "inputs/pairs",
+    "inputs/interior",
+    "inputs/scatter-back",
+    "inputs/make",
+    "inputs/make-old",
+    "inputs/jq",
+    "inputs/curl"
+  ],
+  "formats": [
+    "plain",
+    "checked"
+  ],
+  "iterations": 1
+}

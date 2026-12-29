@@ -1,0 +1,41 @@
+{
+  "host": "Darwin",
+  "arch": "arm64",
+  "kernel": "24.6.0",
+  "affinity": null,
+  "mode": "process",
+  "pages": null,
+  "rounds": 9,
+  "binaries": {
+    "native": "61bcadbd929959fc96bcb429764c2fba5fd79d62dbee80cae02fcce44c7e12c0",
+    "xdelta3": "d640057a55c4599f236c205f66bfb2b76cba6170a6f75dceab2cace5b4c4ea68",
+    "lotlab": "adb56c87165f7a92068f760516f90915f2acc942009dffacaf90befda96d7de2"
+  },
+  "cases": [
+    "inputs/small",
+    "inputs/edits",
+    "inputs/fixed",
+    "inputs/overlap",
+    "inputs/partial",
+    "inputs/mixed",
+    "inputs/large",
+    "inputs/scatter",
+    "inputs/history",
+    "inputs/literal",
+    "inputs/dense",
+    "inputs/sqlite",
+    "inputs/sqlite-zip",
+    "inputs/pairs",
+    "inputs/interior",
+    "inputs/scatter-back",
+    "inputs/make",
+    "inputs/make-old",
+    "inputs/jq",
+    "inputs/curl"
+  ],
+  "formats": [
+    "plain",
+    "checked"
+  ],
+  "iterations": 1
+}

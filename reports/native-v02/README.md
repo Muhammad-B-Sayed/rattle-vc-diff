@@ -16,6 +16,14 @@ Each cell gives the rival's median time divided by the native Rust program's med
 
 The [runner](../../native/measure.py) timed nine complete launches per case and format after one warmup. Each launch started with a fresh output path. The clock included Python process launch, pipe handling, decoding and file writes. It stopped before the output hash check and did not force data to persistent storage. Startup and host activity have a large effect on small patches.
 
+### Repeat on main
+
+The [second run](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/actions/runs/52434098660) at [66e72c4](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/commit/66e72c4) passed all six jobs. All four file-check CSVs matched the first run byte for byte. The [repeat samples](repeat/) are separate so the first run remains reproducible.
+
+The closest comparison was [Windows against Lotlab](repeat/native-windows-2025/verified.csv) on plain files. The repeat averaged 1.03× with 8 wins in 20, down from 1.08× and 12 wins. Treat that as a close result. On checked files the repeat averaged 1.15× with 18 wins. The plain file repeats averaged 1.23× against Lotlab on [Apple silicon](repeat/native-macos-15/verified.csv) and 1.32× on [Intel Mac](repeat/native-macos-15-intel/verified.csv).
+
+The Mac executable hashes matched across the two runs. The Windows executables differed only in PE timestamps and the CodeView debug identifier. The packaged executable hashes refer to the first run.
+
 ## In-memory decoding
 
 These ratios cover the same 20 plain patches. Each program decoded from memory with fresh decoder state. Four processes per case each timed seven iterations after discarding the first call. The adapters compared every output to the known file outside the timer. Full command times above include overhead that an embedded decoder avoids.
@@ -57,3 +65,16 @@ cmp "$d/verified.csv" /tmp/native-medians.csv
 For Ubuntu, add `"$d/linux.csv.gz"` to the input list before comparing. The Linux proof and release records remain in [the 0.2 report](../v02/release/README.md).
 
 The [local CLI replay](../../native/cases.py) covered 72 fixtures, 11,488 single-bit changes and 885 more decoder cases. Another 8,306 cases forced the small-input path across its size threshold. The [public fixture run](linux-local/public.csv) matched 361 expected outcomes, covering 304 unique input and answer combinations. It lists translated and projected fixtures separately from original patches.
+
+### Archive and error checks
+
+The [final Linux CLI replay](linux-local/archives.csv) compared 224 results per program. It covered all 20 standard cases and eight release updates for curl, FFmpeg, PostgreSQL, Go, TensorFlow, GCC and two versions of the Linux kernel. All output hashes and exact rejection messages matched. The largest reconstructed file was 1,546,291,200 bytes. For each input the replay used three patch formats, tried a limit one byte short in each format and damaged a checksum in each of the two checked formats. The resulting 84 valid files and 140 rejection cases all passed. Rejections preserved the previous destination.
+
+The [executable hashes](linux-local/cli.sha256) identify the portable Linux Rust build and the released Rattle program. The [extra randomized run](linux-local/fresh.txt) checked 6,240 cases against the Python decoder and Rattle. It used the Rust CLI with both fresh and existing destinations. It covered all 256 instruction codes. The separate [public cases](linux-local/public.csv) record the same Rust executable hash.
+
+To recreate the eight updates, use the [matrix preparation tool](../../benchmarks/matrix/prepare.py) with the pinned xdelta3 encoder and source downloads. Run the following after preparing the inputs and building the Rust CLI. Both commands expect the original Linux release in build/v02/verified/scalar.
+
+```sh
+python3 native/check-fresh.py --rattle build/v02/verified/scalar --seed 725000 --cases 1024
+python3 native/check-archives.py --rattle build/v02/verified/scalar --report /tmp/native-archives.csv
+```
