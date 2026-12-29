@@ -730,7 +730,7 @@ mod decoder {
     // A short literal or dictionary copy may use a single word if both slices
     // contain one. Only the requested prefix becomes available to later copies.
     // The caller passes this window alone, so no following window is touched.
-    #[inline]
+    #[inline(always)]
     pub fn put(out: &mut [u8], end: usize, bytes: &[u8], n: usize) -> usize {
         if n <= 8 && bytes.len() >= 8 && out.len() - end >= 8 {
             add(out, end, bytes.split_at(8).0);
@@ -832,7 +832,7 @@ mod decoder {
     /// Every optimized kernel computes the same per-window checksum.
     #[inline]
     pub fn digest<const WIDTH: usize>(bytes: &[u8]) -> u32 {
-        if WIDTH == 64 {
+        if WIDTH != 32 {
             fast::adler32(bytes)
         } else {
             fast::adler32_avx2(bytes)

@@ -141,6 +141,12 @@ pub fn checksum_word""")
     addresses = addresses.replace("pub fn read(", "#[inline(always)]\npub fn read(")
     bulk = bulk.replace("pub fn copy(", "#[inline(always)]\npub fn copy(")
     decoder = extract("decoder/src/lib.rt", "// A short literal", "#[test]")
+    # Rust otherwise emits a call on every short literal or source copy.
+    decoder = decoder.replace("#[inline]\npub fn put(", "#[inline(always)]\npub fn put(")
+    # The default entry point keeps doubling for target copies. Its independent
+    # checksum can use the same CPU-detected VNNI path as the 64-byte entry.
+    # The explicit 32-byte entry remains available for direct AVX2 testing.
+    decoder = decoder.replace("if WIDTH == 64 {", "if WIDTH != 32 {")
     decoder = decoder.replace("format::checksum_word", "checksum_word")
     decoder = decoder.replace(" The AVX-512 build selects the verified assembly routine.", "")
     reference = extract("checksum/src/lib.rt", "// Copyright", "#![targets") + "\n" + extract(

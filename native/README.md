@@ -61,7 +61,7 @@ python3 native/schedule.py --check
 
 Rust uses a [bounded slice copy](src/transfer.rs) in place of the Rattle compiler's inline memory copy. Short ranges use fixed-size copies on both ends. Longer ranges copy the middle in 64-byte blocks. Tests compare the entire range and its untouched neighbors.
 
-The Linux proofs apply to the Rattle code. The generated Rust, [hardware checksum routines](src/checksum.rs) and native file handling are tested separately. Rust uses CPU detection for AVX2 or NEON with a portable fallback. The 64-byte entry point can also use AVX-512 VNNI.
+The Linux proofs apply to the Rattle code. The generated Rust, [hardware checksum routines](src/checksum.rs) and native file handling are tested separately. Rust uses CPU detection for AVX2 or NEON with a portable fallback. The default and 64-byte entry points can also use AVX-512 VNNI for checksums. The default still doubles repeated copies.
 
 The [file driver](src/parallel.rs) can split independent windows across up to four workers. It maps regular inputs and sends runs of literal and source slices to the file together. Dense patches use the in-memory decoder. The [serial path](src/stream.rs) handles prior output references, aliases, devices and larger windows. Checked updates on that path keep the result private until verification. Older bytes can spill to a temporary file.
 
