@@ -10,6 +10,8 @@ set(BUILD_TESTING OFF CACHE BOOL "")
 set(GOOGLE "${SOURCES}/open-vcdiff-868f459a8d815125c2457f8c74b12493853100f9")
 add_subdirectory("${SOURCES}/xdelta-3422850e9f60639e9bc4c70d081430967550ad1d/xdelta3" xd EXCLUDE_FROM_ALL)
 add_subdirectory("${GOOGLE}" google EXCLUDE_FROM_ALL)
+# The pinned Google sources use std::auto_ptr, removed from MSVC's C++17.
+set_target_properties(vcddec_STATIC vcdcom_STATIC PROPERTIES CXX_STANDARD 14)
 add_executable(memory-c memory.cc)
 target_include_directories(memory-c PRIVATE "${GOOGLE}/src")
 target_link_libraries(memory-c PRIVATE xdelta3lib vcddec_STATIC)

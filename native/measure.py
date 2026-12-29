@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import statistics as stats
 import subprocess
 import sys
@@ -15,6 +16,40 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / 'benchmarks'))
 from matrix.common import digest, inventory, order, require
+from matrix.prepare import integer
+
+
+def damage(patch, path):
+    """Flip only a bit in the first checksum. The output data hasn't changed."""
+    shutil.copyfile(patch, path)
+    with path.open("r+b") as f:
+        if f.read(5)[4] == 4:
+            f.seek(integer(f), 1)
+        flag = f.read(1)[0]
+        require(flag & 4, "missing checksum")
+        if flag & 3:
+            integer(f)
+            integer(f)
+        integer(f)
+        integer(f)
+        require(f.read(1) == b"\0", "compressed delta")
+        for _ in range(3):
+            integer(f)
+        bit = f.read(1)[0] ^ 1
+        f.seek(-1, 1)
+        f.write(bytes([bit]))
+
+
+def check_rejection(cmd, folder, damaged, out):
+    out.unlink(missing_ok=True)
+    proc = subprocess.run([*cmd, folder/'source', damaged, folder/'target', out, '1'],
+                          capture_output=True, stdin=subprocess.DEVNULL, timeout=180)
+    require(proc.returncode in (0, 1), f'checksum probe failed: {cmd} {proc.stderr[:100]}')
+    if proc.returncode == 1:
+        require(not out.exists(), 'rejected patch wrote output')
+        return True
+    require(len(cmd) > 1, f'{cmd} accepted a wrong checksum')
+    return False
 
 
 def commands(args):
@@ -77,15 +112,27 @@ def main(args):
                 patch = folder / ('patch' if fmt == 'plain' else fmt)
                 sha = digest(patch)
                 timings = {key: [] for key in tools}
+                active = dict(tools)
+                if args.mode == 'memory' and fmt != 'plain':
+                    damaged = Path(temp)/'damaged'
+                    damage(patch, damaged)
+                    for key, cmd in tools.items():
+                        if not check_rejection(cmd, folder, damaged, Path(temp)/'out'):
+                            w.writerow([case, fmt, key, -1, 'ignored_checksum', '', sha])
+                            del active[key]
                 # File trials warm the same paths once. Each timed call uses a fresh output.
                 for r in range(-int(args.mode == 'file'), args.rounds):
-                    for key in order((case, fmt), r, tools):
+                    for key in order((case, fmt), r, active):
                         vals = trial(args, tools[key], folder, patch, Path(temp) / 'out', expected)
                         if r >= 0:
                             for n in vals or ['reject']:
                                 w.writerow([case, fmt, key, r, n, expected if vals else '', sha])
                             timings[key].extend(vals)
                 f.flush()
+                for key, values in timings.items():
+                    count = args.rounds * (args.iterations if args.mode == 'memory' else 1)
+                    require(len(values) == count or (not values and len(tools[key]) > 1),
+                            f'inconsistent acceptance: {key} {case} {fmt}')
                 med = {k: stats.median(v) for k, v in timings.items() if v}
                 require('native' in med, 'missing native')
                 for key in med:

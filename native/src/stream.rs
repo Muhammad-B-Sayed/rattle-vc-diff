@@ -313,7 +313,12 @@ impl Output {
         Ok(())
     }
 
-    fn append<R: Read + Seek>(&mut self, src: &mut Source<R>, part: Part) -> io::Result<()> {
+    fn append<R: Read + Seek>(
+        &mut self,
+        src: &mut Source<R>,
+        part: Part,
+        path: &Path,
+    ) -> io::Result<()> {
         let n = match part {
             Part::Literal(bytes) => bytes.len(),
             Part::Read(_, n) | Part::Back(_, n) | Part::Fill(_, n) | Part::Tile(_, n) => n,
@@ -321,6 +326,15 @@ impl Output {
         let mut done = 0;
         while done < n {
             if self.block.len() == self.capacity {
+                if self.file.is_none() {
+                    // A checked update can stay entirely in memory up to this
+                    // point. Prefer spare space beside a regular destination.
+                    let regular = fs::metadata(path)
+                        .map_or_else(|e| e.kind() == io::ErrorKind::NotFound, |m| m.is_file());
+                    if !regular || self.stage(path.parent().unwrap_or(Path::new("."))).is_err() {
+                        self.stage(&std::env::temp_dir())?;
+                    }
+                }
                 self.flush_block()?;
             }
             let start = self.block.len();
@@ -418,14 +432,12 @@ fn rebuild<R: Read + Seek>(
         None => {
             // A dependent window can refer to any earlier result, including
             // an unchecked prefix. Stage the whole stream, not just one window.
-            let mut staged = Output::new(output, 0, true, None)?;
-            staged.stage(&std::env::temp_dir())?;
-            staged
+            Output::new(output, 0, true, None)?
         }
     };
     walk::<Failure>(length, patch, limit, false, |event| {
         match event {
-            Event::Emit(part) => out.append(&mut src, part)?,
+            Event::Emit(part) => out.append(&mut src, part, output)?,
             Event::Start => out.checksum = Some((out.block.len(), 1)),
             Event::Verify(word) => {
                 out.update_checksum();

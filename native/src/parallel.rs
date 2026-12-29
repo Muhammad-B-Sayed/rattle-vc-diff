@@ -38,6 +38,13 @@ pub fn apply(
     if patch_len == 0 {
         return Ok(false);
     }
+    #[cfg(windows)]
+    if path
+        .to_str()
+        .is_some_and(|s| s.eq_ignore_ascii_case("NUL") || s.eq_ignore_ascii_case(r"\\.\NUL"))
+    {
+        return Ok(false);
+    }
     let Some(bytes) = mapped(patch, patch_len) else {
         return Ok(false);
     };
@@ -107,7 +114,13 @@ pub fn apply(
             }
             drop(out);
             fs::remove_file(path)?;
-            Err(e.into())
+            // An earlier worker might have stopped at a write error, leaving
+            // an unchecked gap. Only a serial pass can settle that ordering.
+            if workers > 1 {
+                Ok(false)
+            } else {
+                Err(e.into())
+            }
         }
         Err(e) => Err(e),
     }
@@ -136,10 +149,14 @@ fn distribute(
             return group(dict, jobs, dest, at);
         };
         let rest = distribute(dict, tail, dest, at + size as u64, workers - 1);
-        worker
+        let earlier = worker
             .join()
-            .map_err(|_| io::Error::other("decoder worker panicked"))??;
-        rest
+            .map_err(|_| io::Error::other("decoder worker panicked"))?;
+        match (earlier, rest) {
+            (Ok(()), result) => result,
+            (Err(Failure::Io(_)), Err(Failure::Decode(e))) => Err(e.into()),
+            (error, _) => error,
+        }
     })
 }
 
@@ -207,7 +224,11 @@ fn serial(dict: &[u8], jobs: &[Job<'_>], dest: &mut File) -> Result<(), Failure>
             }
         }
         if buf.len() < job.size {
-            buf = vec![0; job.size];
+            if buf.capacity() < job.size {
+                buf = vec![0; job.size];
+            } else {
+                buf.resize(job.size, 0);
+            }
         }
         let n = delta::<0>(source, job.delta, &mut buf, job.checked)?;
         dest.write_all(&buf[..n])?;
