@@ -462,3 +462,152 @@ fn null_device_input_and_streaming_output() {
         assert_eq!(fs::read(dest).unwrap(), fs::read(out).unwrap());
     }
 }
+
+// Construct the expected Adler-32 independently of the SIMD implementation.
+fn checked_window(
+    dict: (u8, usize, usize),
+    target: &[u8],
+    data: &[u8],
+    codes: &[u8],
+    addresses: &[u8],
+) -> Vec<u8> {
+    let (mut a, mut b) = (1u32, 0u32);
+    for &byte in target {
+        a = (a + u32::from(byte)) % 65521;
+        b = (b + a) % 65521;
+    }
+    let mut out = vec![dict.0 | 4];
+    if dict.0 != 0 {
+        out.extend(var(dict.1));
+        out.extend(var(dict.2));
+    }
+    let mut body = var(target.len());
+    body.push(0);
+    for section in [data, codes, addresses] {
+        body.extend(var(section.len()));
+    }
+    body.extend(((b << 16) | a).to_be_bytes());
+    for section in [data, codes, addresses] {
+        body.extend(section);
+    }
+    out.extend(var(body.len()));
+    out.extend(body);
+    out
+}
+
+#[test]
+fn checked_history_across_flush_and_aliases() {
+    let temp = Scratch::new("checkhistory");
+    let src = temp.0.join("old");
+    let patch = temp.0.join("delta");
+    let out = temp.0.join("out");
+    fs::write(&src, b"").unwrap();
+    let size = 8 * MIB + 31;
+    let mut target = vec![b'x'; size];
+    let mut codes = vec![0];
+    codes.extend(var(size));
+    let mut p = HEADER.to_vec();
+    p.extend(window((0, 0, 0), 3, b"old", &[4], &[]));
+    let first = p.len();
+    p.extend(checked_window((0, 0, 0), &target, b"x", &codes, &[]));
+    p.extend(checked_window((0, 0, 0), &[], &[], &[], &[]));
+    p.extend(checked_window((2, 5, 0), b"oldxx", &[], &[21], &[0]));
+    target.splice(..0, b"old".iter().copied());
+    target.extend_from_slice(b"oldxx");
+    fs::write(&patch, &p).unwrap();
+    run(
+        &src,
+        &patch,
+        &out,
+        u64::MAX,
+        b"",
+        &target,
+        "checked history",
+    );
+    run(
+        &src,
+        &patch,
+        &patch,
+        u64::MAX,
+        b"",
+        &target,
+        "checked patch alias",
+    );
+    p[first + 2 + var(size).len() + 4] ^= 1;
+    p.push(0xff);
+    fs::write(&patch, &p).unwrap();
+    run(
+        &src,
+        &patch,
+        &out,
+        u64::MAX,
+        b"ERR:ChecksumMismatch\n",
+        &target,
+        "earliest error",
+    );
+}
+
+#[test]
+fn independent_windows_and_ordered_failure() {
+    let temp = Scratch::new("parallel");
+    let src = temp.0.join("old");
+    let patch = temp.0.join("delta");
+    let out = temp.0.join("out");
+    fs::write(&src, b"").unwrap();
+    let size = 8 * MIB;
+    let mut p = HEADER.to_vec();
+    let mut codes = vec![0];
+    codes.extend(var(size));
+    let mut near = 0;
+    for i in 0..9u8 {
+        if i == 2 {
+            near = p.len();
+            p.extend(checked_window((0, 0, 0), &vec![i; size], &[i], &codes, &[]));
+        } else {
+            p.extend(window((0, 0, 0), size, &[i], &codes, &[]));
+        }
+    }
+    let execute = || {
+        Command::new(TOOL)
+            .arg(&src)
+            .arg(&patch)
+            .arg(&out)
+            .arg("--max-output-bytes")
+            .arg((9 * size).to_string())
+            .output()
+            .unwrap()
+    };
+    fs::write(&patch, &p).unwrap();
+    let result = execute();
+    assert!(result.status.success(), "{:?}", result.stderr);
+    let mut file = File::open(&out).unwrap();
+    let mut chunk = vec![0; 65536];
+    for i in 0..9u8 {
+        for _ in 0..size / chunk.len() {
+            file.read_exact(&mut chunk).unwrap();
+            assert!(chunk.iter().all(|&b| b == i));
+        }
+    }
+    assert_eq!(file.read(&mut chunk).unwrap(), 0);
+    drop(file);
+    fs::remove_file(&out).unwrap();
+    // Damage a checked window, then a later instruction in another job.
+    assert_eq!(p[near], 4);
+    p[near + 2 + var(size).len() + 4] ^= 1;
+    let last = p.len() - 1;
+    p[last] ^= 1;
+    fs::write(&patch, &p).unwrap();
+    for existing in [false, true] {
+        if existing {
+            fs::write(&out, KEEP).unwrap();
+        }
+        let result = execute();
+        assert_eq!(result.status.code(), Some(1));
+        assert_eq!(result.stderr, b"ERR:ChecksumMismatch\n");
+        if existing {
+            assert_eq!(fs::read(&out).unwrap(), KEEP);
+        } else {
+            assert!(!out.exists());
+        }
+    }
+}

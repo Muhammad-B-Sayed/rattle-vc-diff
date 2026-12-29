@@ -72,3 +72,5 @@ Record every subtle Rattle, AnTT, Bazel, or RFC 3284 mistake here in the same co
 ### Native v2 file decoding
 
 A valid window layout says nothing about the checksum of the reconstructed bytes. A bad checksum in window one has priority over a malformed header in window two. Stop the serial preflight at the first checked window, include any earlier output in the history and check each window before parsing the next. Compute a fresh Adler-32 for each window, even when multiple windows share a write buffer. The parallel scheduler can decline a patch, but only the ordered decoder can decide its error. A speculative writer must never truncate an existing path, including a hard link to either input.
+
+Windows Git can rewrite line endings in the JSON test files on checkout. That invalidates the oracle's manifest before a single decoder call. Pin the test files to LF in the root attributes and keep the original manifest check.

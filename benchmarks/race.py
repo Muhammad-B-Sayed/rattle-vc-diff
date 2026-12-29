@@ -10,7 +10,6 @@ import math
 import os
 from pathlib import Path
 import random
-import resource
 import shutil
 import signal
 import statistics
@@ -267,6 +266,7 @@ def main():
         argv[0] = shutil.which(argv[0])
     os.environ.pop("XDELTA", None)
     os.environ["LC_ALL"] = "C"
+    import resource
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     signal.signal(signal.SIGALRM, compare.timeout)
     # Some command-line tools log progress even on successful runs.

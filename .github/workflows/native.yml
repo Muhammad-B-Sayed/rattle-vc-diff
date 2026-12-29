@@ -51,3 +51,19 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then exe="$exe.exe"; fi
           python native/check-size.py "$exe"
           python native/check-offsets.py "$exe"
+      - uses: actions/checkout@v4
+        with:
+          repository: Lotlab/rxdelta3
+          ref: dbb73e32813c69468e7a19708f2c3e7f6065c4bb
+          path: build/native-comparison/lotlab
+          persist-credentials: false
+      - name: Build native references and verify pinned inputs
+        run: python native/compare/build.py build/native-comparison
+      - name: Compare native libraries on matching inputs
+        run: |
+          python native/measure.py --report build/results/memory.csv --inputs build/native-comparison --rivals build/native-comparison/bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.host }}
+          path: build/results
+          if-no-files-found: error
