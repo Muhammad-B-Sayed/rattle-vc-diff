@@ -7,10 +7,11 @@ The default Linux program rebuilt a **469 MB Go archive in under 200 ms** from a
 | Download | Version | SHA-256 |
 | --- | --- | --- |
 | [Linux x86-64](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0/rattle-vc-diff-0.2.0-linux-x86_64.tar.gz) | 0.2.0 | [Checksum](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0/rattle-vc-diff-0.2.0-linux-x86_64.tar.gz.sha256) |
-| [macOS, Apple silicon](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-macos-arm64.tar.gz) | 0.1.0-preview.3 | [Checksum](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-macos-arm64.tar.gz.sha256) |
-| [Windows x64](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-windows-x86_64.zip) | 0.1.0-preview.3 | [Checksum](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-windows-x86_64.zip.sha256) |
+| [macOS, Apple silicon](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0-native-preview.1/rattle-vcdiff-native-0.2.0-preview.1-macos-arm64.tar.gz) | [0.2.0 preview 1](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/tag/v0.2.0-native-preview.1) | [Checksum](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0-native-preview.1/rattle-vcdiff-native-0.2.0-preview.1-macos-arm64.tar.gz.sha256) |
+| [macOS, Intel](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0-native-preview.1/rattle-vcdiff-native-0.2.0-preview.1-macos-x86_64.tar.gz) | [0.2.0 preview 1](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/tag/v0.2.0-native-preview.1) | [Checksum](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0-native-preview.1/rattle-vcdiff-native-0.2.0-preview.1-macos-x86_64.tar.gz.sha256) |
+| [Windows x64](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0-native-preview.1/rattle-vcdiff-native-0.2.0-preview.1-windows-x86_64.zip) | [0.2.0 preview 1](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/tag/v0.2.0-native-preview.1) | [Checksum](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0-native-preview.1/rattle-vcdiff-native-0.2.0-preview.1-windows-x86_64.zip.sha256) |
 
-[Watch the demo](https://drive.google.com/file/d/1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8/view?usp=sharing) · [Download the MP4](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0/rattle-vcdiff-0.2.0-demo.mp4) · [Captions](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0/rattle-vcdiff-0.2.0-demo.vtt)
+[Watch the demo](https://drive.google.com/file/d/1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8/view?usp=sharing) · [Download the MP4](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0-native-preview.1/rattle-vcdiff-native-demo.mp4) · [Captions](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0-native-preview.1/rattle-vcdiff-native-demo.vtt)
 
 [![Watch Rattle VCDIFF apply a software update](docs/demo.webp)](https://drive.google.com/file/d/1yi-Yhc2hbRJqugqiClmOQr6KiQ7Vp9l8/view?usp=sharing)
 
@@ -43,11 +44,11 @@ Version 0.2 reads xdelta3 application headers and verifies each window checksum 
 
 ### macOS and Windows
 
-The downloads above are Rust translations of version 0.1. They require patches without application headers or checksums.
+The [native previews](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/tag/v0.2.0-native-preview.1) run directly on Apple silicon, Intel Macs and Windows x64. No Linux environment or Rust installation is needed. The 0.2 port reads application headers, verifies Adler-32 checksums and can decode independent windows in parallel.
 
-The [native 0.2 preview](native/README.md) builds from source on Apple silicon, Intel Mac and Windows x64. It reads application headers, checks Adler-32 and can process independent windows in parallel. The Linux proofs apply to the Rattle decoder. The Rust translation has its own tests and measurements.
+**What the proofs cover.** Rattle and AnTT prove that the three Linux x86-64 decoder cores match the reference. The desktop programs use a 1:1 Rust translation of the core algorithms with separate file handling. The Rust builds are tested and carry no formal proof.
 
-Unpack the download and open a terminal in the extracted folder. Both previews run without Linux, Rust or Rattle installed. The Mac build has no Apple notarization, and the Windows build has no publisher signature.
+Unpack the archive and open a terminal in the extracted folder. Apple has not notarized these Mac builds. The Windows executable has no publisher signature.
 
 On macOS, run this example in Terminal.
 
@@ -65,13 +66,13 @@ Open `hello.txt` to see `Hello, world!`. To apply another patch, replace the thr
 
 ### Create a compatible patch with xdelta3
 
-With the `XDELTA` environment variable unset, use [xdelta3](https://github.com/jmacd/xdelta) to make a patch for Linux 0.2.
+With the `XDELTA` environment variable unset, use [xdelta3](https://github.com/jmacd/xdelta) to make a patch for all four 0.2 downloads.
 
 ```sh
 xdelta3 -e -D -S none -s app-v1.bin app-v2.bin update.vcdiff
 ```
 
-For a patch that works with all three downloads, omit metadata and checksums too.
+For compatibility with older 0.1 decoders, omit metadata and checksums too.
 
 ```sh
 xdelta3 -e -D -S none -A -n -s app-v1.bin app-v2.bin update.vcdiff
@@ -113,7 +114,9 @@ The file tool can skip unused parts of the old file and process up to four indep
 
 ## Verification
 
-The [three Linux executables](reports/v02/r4/builds.sha256) passed 98,304 randomized checks and each rebuilt a 65 GiB file byte for byte. The [unpacked 0.2.0 archive](reports/v02/release/README.md#release-checks) passed 28,500 additional checks. Each native preview passed [7,776 patch checks and a 5 GiB file test](native/verification.md).
+The [native test report](reports/native-v02/README.md) covers one million generated window trials, 98,400 checks against the independent reference, Miri, AddressSanitizer and ThreadSanitizer. Those comparisons include 65,536 [mutation fuzz tests](native/check-parity.py) that insert, remove, truncate or flip patch data. On Apple silicon, Intel Mac and Windows x64, the tests also rebuilt a 5 GiB file and checked reads across the 4 GiB boundary. [Compare the native builds](reports/native-v02/README.md#file-updates) or [check the executable hashes](native/verified.sha256).
+
+The [three Linux executables](reports/v02/r4/builds.sha256) passed 98,304 randomized checks and each rebuilt a 65 GiB file byte for byte. The [unpacked 0.2.0 archive](reports/v02/release/README.md#release-checks) passed 28,500 additional checks.
 
 Run these commands from the repository root to check the recorded results and the two patch profiles.
 

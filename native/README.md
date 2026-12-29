@@ -1,12 +1,10 @@
 # Native VCDIFF decoder
 
-The [test report](../reports/native-v02/README.md) compares native builds on three desktop platforms.
+The native decoder combines an old file and a VCDIFF patch to make a new file. It runs directly on macOS and Windows. The 0.2 preview supports xdelta3 application headers and verifies embedded Adler-32 checksums.
 
-The native decoder combines an old file and a VCDIFF patch to make a new file. It runs directly on macOS and Windows. The source here tracks Rattle VCDIFF 0.2.0.
+[macOS, Apple silicon](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0-native-preview.1/rattle-vcdiff-native-0.2.0-preview.1-macos-arm64.tar.gz) · [macOS, Intel](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0-native-preview.1/rattle-vcdiff-native-0.2.0-preview.1-macos-x86_64.tar.gz) · [Windows x64](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0-native-preview.1/rattle-vcdiff-native-0.2.0-preview.1-windows-x86_64.zip)
 
-**The published desktop downloads are still version 0.1.0-preview.3.** Those two programs require patches without application headers or checksums. The [old test record](verification.md) covers those exact downloads.
-
-[Apple silicon download](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-macos-arm64.tar.gz) · [Windows x64 download](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-windows-x86_64.zip) · [Release notes and checksums](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/tag/v0.1.0-preview.3)
+[Release notes and checksums](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/tag/v0.2.0-native-preview.1) · [Native test results](../reports/native-v02/README.md) · [Previous 0.1 test record](verification.md)
 
 ## Build the 0.2 preview
 
@@ -33,9 +31,9 @@ Start with the exact original file and use a new output path. Without an explici
 ./rattle-vcdiff-native old.bin update.vcdiff new.bin --max-output-bytes 1073741824
 ```
 
-In PowerShell use `.\\rattle-vcdiff-native.exe` for the program name.
+In PowerShell use `.\rattle-vcdiff-native.exe` for the program name.
 
-To make a patch with xdelta3 for the 0.2 preview, unset the `XDELTA` environment variable and run `xdelta3 -e -D -S none -s old.bin new.bin update.vcdiff`. Add `-A -n` when preparing a patch for the older downloads.
+To make a patch with xdelta3 for the 0.2 preview, unset the `XDELTA` environment variable and run `xdelta3 -e -D -S none -s old.bin new.bin update.vcdiff`. Add `-A -n` when preparing a patch for older 0.1 decoders.
 
 The 0.2 preview reads version 0 with the default instruction table, optional application headers and xdelta3's per-window Adler-32 checksums. It supports overlapping copies and references to earlier output windows. It rejects custom instruction tables and secondary compression. Each encoded size and offset must fit in 32 bits. A file can exceed 4 GiB across multiple windows. See the [compatibility notes](../COMPATIBILITY.md).
 

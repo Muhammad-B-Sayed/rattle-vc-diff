@@ -26,7 +26,7 @@ The Linux CLI defaults to a 64 MiB output ceiling. Use the final byte count or `
 
 Google's decoder permits the cross-boundary copy that this profile and xdelta3 reject. The pinned xdelta3 decoder does not implement earlier target windows. Google accepts a header without windows. The [fixed cases](corpus/rfc3284/) give a separate expected result for each known difference.
 
-The 0.1 binaries, including the published desktop previews, reject application headers and checksums. Linux 0.2 and the [native 0.2 source build](native/README.md) accept both. Use this command for ordinary binary inputs, with `XDELTA` unset.
+All 0.1 binaries reject application headers and checksums. Linux 0.2 and the [native 0.2 previews](native/README.md) accept both. Use this command for ordinary binary inputs, with `XDELTA` unset.
 
 ```sh
 xdelta3 -e -S none -s original.bin result.bin update.vcdiff

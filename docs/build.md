@@ -35,7 +35,7 @@ The script builds the programs, checks their proofs and saves the tested binarie
 
 Run `python3 scripts/package-release.py` after verification. It checks all three executables against [the reviewed hashes](../reports/v02/r4/builds.sha256) before writing the archive and its checksum to `build/v02/release/`. The [0.2.0 release record](../reports/v02/release/README.md) includes the archive digest, extracted-package tests and benchmark instructions. Use the v0.1.0 tag to reproduce the older package.
 
-The native preview still translates the reviewed 0.1 sources. The generator reads them at the preview commit. For a shallow clone or extracted archive, pass `--source-root PATH` pointing to the v0.1.0-preview.3 checkout. The generator checks each source digest.
+The [native desktop preview](../native/README.md) translates the Linux 0.2 decoder algorithms to Rust. From the repository root, run `python3 native/generate.py --source-root . --check` and `python3 native/schedule.py --check` to verify the pinned inputs and generated code, including in a shallow checkout. See the [desktop test record](../reports/native-v02/README.md) for the tested builds.
 
 ## Guide to the source
 
