@@ -71,7 +71,7 @@ def check(args, directory):
             valid += 1
         else:
             rejected += 1
-    if (valid, rejected) != (794, 4827):
+    if (valid, rejected) != (844, 7462):
         raise SystemExit(f"Unexpected replay totals: {valid} successes and {rejected} rejections")
     print(f"Dense replay matched {valid} successful results and {rejected} expected rejections.")
 

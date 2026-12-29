@@ -1,0 +1,42 @@
+{
+  "host": "Linux",
+  "arch": "x86_64",
+  "kernel": "7.3.10-6-omarchy",
+  "affinity": [
+    2
+  ],
+  "mode": "memory",
+  "pages": null,
+  "rounds": 4,
+  "binaries": {
+    "native": "aacb8af233ca8a18c8156a531e288a8b939214785c517f1278fde2a10e44d286",
+    "rattle": "d6f7ceb90a2f926a300c01da12d5f9bc6e7a167ae16c326954a7467d2a88928d"
+  },
+  "cases": [
+    "inputs/small",
+    "inputs/edits",
+    "inputs/fixed",
+    "inputs/overlap",
+    "inputs/partial",
+    "inputs/mixed",
+    "inputs/large",
+    "inputs/scatter",
+    "inputs/history",
+    "inputs/literal",
+    "inputs/dense",
+    "inputs/sqlite",
+    "inputs/sqlite-zip",
+    "inputs/pairs",
+    "inputs/interior",
+    "inputs/scatter-back",
+    "inputs/make",
+    "inputs/make-old",
+    "inputs/jq",
+    "inputs/curl"
+  ],
+  "formats": [
+    "plain",
+    "checked"
+  ],
+  "iterations": 7
+}

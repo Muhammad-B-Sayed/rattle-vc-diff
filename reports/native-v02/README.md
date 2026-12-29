@@ -36,6 +36,12 @@ The [Ubuntu file comparison](native-ubuntu-24.04/verified.csv) used a separate s
 
 The earlier Mac Linux run recorded correctness only. The Windows runner used different hardware from the previous WSL2 tests. Neither comparison measures a same-machine change from virtualized Linux.
 
+### Same machine, one CPU
+
+On a Ryzen 9 8945HS running Linux, the Rust executable averaged 1.035× Rattle's speed on plain files and 1.052× on checked files. The Rust library reached 96.76% and 95.89% of the corresponding Rattle library speeds. The [per-input measurements](linux-local/verified.csv) include individual losses. In the slowest plain memory case the Rust port reached 70% of the Rattle speed.
+
+Both processes ran on CPU 2. File measurements used the published scalar Rattle executable, the original time-one timer, a fresh output on tmpfs and transparent huge pages disabled. Library measurements used the Rattle scalar adapter from the release study and the same warmup and output comparison as the desktop adapters. Both series rotated the starting program over four rounds. The local Rust build used x86-64-v3, static linkage, full link-time optimization, abort on panic and overflow checks enabled. The desktop binaries use portable CPU settings.
+
 ## Verification and replay
 
 All four hosts passed the Rust tests, the 5 GiB file and cross-boundary reads, and 480 cases with both new and existing destinations. Each files.csv contains 160 CLI results across plain patches, checksummed patches and xdelta3 patches with application headers. They include one-byte-short limits and bad checksums. The Linux jobs also ran one million generated window trials, 98,400 independent reference records across three APIs, Miri, AddressSanitizer and a ThreadSanitizer check of the parallel writer. These tests give evidence for the Rust translation. The Rattle proofs apply to the original Rattle code.
@@ -49,3 +55,5 @@ cmp "$d/verified.csv" /tmp/native-medians.csv
 ```
 
 For Ubuntu, add `"$d/linux.csv.gz"` to the input list before comparing. The Linux proof and release records remain in [the 0.2 report](../v02/release/README.md).
+
+The [local CLI replay](../../native/cases.py) covered 72 fixtures, 11,488 single-bit changes and 885 more decoder cases. Another 8,306 cases forced the small-input path across its size threshold. The [public fixture run](linux-local/public.csv) matched 361 expected outcomes, covering 304 unique input and answer combinations. It lists translated and projected fixtures separately from original patches.
