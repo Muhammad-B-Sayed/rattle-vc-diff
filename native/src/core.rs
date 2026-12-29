@@ -7,6 +7,7 @@
 compile_error!("The native decoder requires a 64-bit target");
 
 mod checksum;
+mod transfer;
 
 pub use self::decoder::{
     byte, checksum_word, decode, decode_avx2, decode_avx512, delta, digest, header, number, piece,
@@ -301,9 +302,10 @@ mod decoder {
         }
 
         /// Append literal bytes in the next unused part of the window.
+        #[inline(always)]
         pub fn add(out: &mut [u8], end: usize, literal: &[u8]) -> usize {
             let dest = out.split_at_mut(end).1.split_at_mut(literal.len()).0;
-            dest.copy_from_slice(literal);
+            crate::transfer::copy(dest, literal);
             end + literal.len()
         }
 

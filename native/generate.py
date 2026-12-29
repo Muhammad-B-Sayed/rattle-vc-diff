@@ -128,6 +128,8 @@ pub fn checksum_word""")
     addresses = addresses.replace("    ghost within: { slot < 4 },\n", "")
     instructions = extract("instructions/src/lib.rt", "/// Consecutive")
     instructions = instructions.replace("core::slice::fill_bytes(dest, byte)", "dest.fill(byte)")
+    instructions = instructions.replace("pub fn add(", "#[inline(always)]\npub fn add(")
+    instructions = instructions.replace("dest.copy_from_slice(literal)", "crate::transfer::copy(dest, literal)")
     table = extract("instructions/src/table.rt", "static TABLE")
     wide = extract("wide/src/lib.rt", "/// Copy one")
     wide = wide.replace("pub asm fn", "#[inline(always)]\npub fn")
@@ -170,6 +172,7 @@ pub fn checksum_word""")
 compile_error!("The native decoder requires a 64-bit target");
 
 mod checksum;
+mod transfer;
 
 pub use self::decoder::{
     byte, checksum_word, decode, decode_avx2, decode_avx512, delta, digest, header, number, piece,

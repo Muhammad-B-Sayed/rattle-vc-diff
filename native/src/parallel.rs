@@ -7,7 +7,7 @@ use crate::{
 use memmap2::Mmap;
 use rattle_vcdiff_native::{delta, header, visit, Part};
 use std::fs::{self, File};
-use std::io::{self, IoSlice, Write};
+use std::io::{self, IoSlice, Read, Seek, Write};
 use std::path::Path;
 use std::thread;
 
@@ -204,10 +204,9 @@ fn serial(dict: &[u8], jobs: &[Job<'_>], dest: &mut File) -> Result<(), Failure>
         let (_, data, codes, _) = schedule::dimensions(&mut body)?;
         // For a plain, sparse edit, send validated literal and dictionary
         // slices straight to the output. The plan budget counts code bytes.
-        // Use the Rattle dense-window cutoff for short instructions. The
-        // direct kernel avoids allocating a descriptor for each tiny copy.
-        if !job.checked && job.cost <= job.size / 16 && codes <= 128 * 1024 && job.size >= 32 * 1024
-        {
+        // Require at least 128 output bytes per code byte. Dense windows
+        // avoid allocating a descriptor for each tiny copy.
+        if !job.checked && codes <= (job.size / 128).min(128 * 1024) && job.size >= 32 * 1024 {
             let (literal, tail) = body.split_at(data);
             let (instructions, addresses) = tail.split_at(codes);
             let mut parts = Vec::with_capacity(codes.min(4096));
@@ -286,11 +285,18 @@ fn gather(
     dest: &mut File,
     buf: &mut Vec<u8>,
 ) -> io::Result<bool> {
-    if parts
-        .iter()
-        .any(|part| matches!(part, Part::Back(_,n) if *n>0))
-    {
-        return Ok(false);
+    // A short list of target references can read back just the seeds of
+    // repeated patterns. Decide before emitting anything so the dense
+    // fallback never appends a second copy of a partially written window.
+    let (mut reads, mut bytes) = (0, 0);
+    for &part in parts {
+        if let Part::Back(distance, n) = part {
+            reads += 1;
+            bytes += distance.min(n);
+            if reads > 8 || bytes > MIB {
+                return Ok(false);
+            }
+        }
     }
     // Windows' regular File writes one slice at a time. Use the block
     // decoder for scattered edits there instead of one syscall per piece.
@@ -303,7 +309,18 @@ fn gather(
         match parts[first] {
             Part::Tile(seed, n) => repeated(dest, seed, n, buf)?,
             Part::Fill(b, n) => repeated(dest, &[b], n, buf)?,
-            Part::Back(_, _) => (), // A nonempty Back would have declined the plan.
+            Part::Back(_, 0) => (),
+            Part::Back(distance, n) => {
+                // visit established 0 < distance <= this window's prefix.
+                // The output is a fresh read/write file, private to serial().
+                let mut seed = vec![0; distance.min(n)];
+                dest.seek_relative(-(distance as i64))?;
+                dest.read_exact(&mut seed)?;
+                if distance > seed.len() {
+                    dest.seek_relative((distance - seed.len()) as i64)?;
+                }
+                repeated(dest, &seed, n, buf)?;
+            }
             _ => {
                 // The dictionary is mapped, so the entire range is resident
                 // in the address space. Use v2's cached batch limit.

@@ -1,77 +1,66 @@
-# Rattle VCDIFF for macOS and Windows
+# Native VCDIFF decoder
 
-[Download for Apple silicon](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-macos-arm64.tar.gz) · [Download for Windows x64](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-windows-x86_64.zip) · [Release notes and checksums](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/tag/v0.1.0-preview.3)
+The native decoder combines an old file and a VCDIFF patch to make a new file. It runs directly on macOS and Windows. The source here tracks Rattle VCDIFF 0.2.0.
 
-This command-line tool applies a VCDIFF patch to an older copy of a file. Both programs run directly on the operating system without Linux, Rattle or Rust installed.
+**The published desktop downloads are still version 0.1.0-preview.3.** Those two programs require patches without application headers or checksums. The [old test record](verification.md) covers those exact downloads.
 
-**0.1.0-preview.3** is a single-threaded Rust translation. The Linux release's mathematical proofs and speed results cover the Rattle builds only. See the [test record](verification.md) for the checks on these two programs.
+[Apple silicon download](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-macos-arm64.tar.gz) · [Windows x64 download](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.1.0-preview.3/rattle-vcdiff-native-0.1.0-preview.3-windows-x86_64.zip) · [Release notes and checksums](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/tag/v0.1.0-preview.3)
 
-## Try the example
+## Build the 0.2 preview
 
-Unpack the archive for the computer. Open a terminal in the extracted folder.
+Use 64-bit Rust 1.101.0 on Apple silicon, Intel Mac, Windows x64 with MSVC, or Linux x86-64. On Windows, install the C++ build tools and run `$env:RUSTFLAGS = "-C target-feature=+crt-static"` in PowerShell first to include the C runtime.
 
-On a Mac with Apple silicon, run these commands in Terminal.
+Run these commands from the repository root.
 
 ```sh
-./rattle-vcdiff-native example/old.txt example/change.vcdiff hello.txt
-cat hello.txt
+cargo build --release --locked --manifest-path native/Cargo.toml
+cargo test --release --locked --manifest-path native/Cargo.toml
 ```
 
-On Windows x64, run these commands in PowerShell.
-
-```powershell
-.\rattle-vcdiff-native.exe example/old.txt example/change.vcdiff hello.txt
-Get-Content hello.txt
-```
-
-The new file should contain `Hello, world!` and a newline. Both programs are command-line tools. The Mac binary has an ad hoc signature and no Apple notarization. The Windows binary has no publisher signature.
+The executable is in `native/target/release/`. No separate Rust, Rattle or Linux installation is needed to run the built desktop program.
 
 ## Apply an update
 
 ```text
-rattle-vcdiff-native SOURCE PATCH OUTPUT [CAPACITY_BYTES]
+rattle-vcdiff-native SOURCE PATCH OUTPUT [CAPACITY_BYTES | --max-output-bytes BYTES]
 ```
 
-Use the exact original file the patch expects. Pick a new output path. The fourth argument limits the size of the result. It defaults to 64 MiB. For a 1 GiB limit, pass `1073741824`.
-
-The [supported format](../COMPATIBILITY.md) is uncompressed VCDIFF version 0 with the default code table. It supports overlapping copies and earlier target windows. It rejects custom tables, extra headers and embedded checksums. To create a compatible patch, run the following command with the `XDELTA` environment variable unset.
+Start with the exact original file and use a new output path. Without an explicit limit the program allows up to 64 MiB of output. For a 1 GiB limit, run the following command in the folder containing the executable and inputs.
 
 ```sh
-xdelta3 -e -D -S none -A -n -s old.bin new.bin update.vcdiff
+./rattle-vcdiff-native old.bin update.vcdiff new.bin --max-output-bytes 1073741824
 ```
 
-Verify the result against the publisher's hash before using it. A wrong source file can produce wrong bytes. A patch cut off between complete windows can produce a shorter file without a decode error.
+In PowerShell use `.\\rattle-vcdiff-native.exe` for the program name.
+
+To make a patch with xdelta3 for the 0.2 preview, unset the `XDELTA` environment variable and run `xdelta3 -e -D -S none -s old.bin new.bin update.vcdiff`. Add `-A -n` when preparing a patch for the older downloads.
+
+The 0.2 preview reads version 0 with the default instruction table, optional application headers and xdelta3's per-window Adler-32 checksums. It supports overlapping copies and references to earlier output windows. It rejects custom instruction tables and secondary compression. Each encoded size and offset must fit in 32 bits. A file can exceed 4 GiB across multiple windows. See the [compatibility notes](../COMPATIBILITY.md).
+
+Keep the inputs and their directory entries unchanged while the decoder runs. The program can read the inputs through memory mappings. Editing or truncating a mapped input during a decode can cause incorrect output or a crash. Use a stable destination in a directory under your control. Keep readers away from the output until the command succeeds.
 
 | Exit | Meaning |
 | ---: | --- |
-| 0 | The decoder finished. |
-| 1 | The patch failed a format check or exceeded the output limit. An existing output stays intact. |
-| 2 | The arguments were invalid. |
+| 0 | Decoding finished. |
+| 1 | The decoder rejected the patch or the output exceeded the chosen limit. An existing output remains intact. |
+| 2 | The command arguments were invalid. |
 | 3 | A file operation failed. The output can be incomplete. |
 
-## What changed
+Always compare the result with the publisher's expected hash before installation. A patch cut short between complete windows can decode successfully. A source file from the wrong release can produce incorrect bytes.
 
-Preview 3 fixes a Windows file error when using `NUL` as an empty source or as the destination of a large update. It checks the open file before treating it as a device. A regular file called `NUL` on a Mac still works like any other file.
+## How the port works
 
-The first build kept the result and each selected source segment in memory. Large updates now read only the required parts of regular source files. The program checks the patch before writing, then builds the result in 2 MiB blocks, or 8 MiB blocks when earlier output is needed. It can read older bytes back from disk. Short source reads share an 8 MiB cache. Small, dense patches can take a shorter path using up to 16 MiB each for the source and result.
-
-The entire patch still has to fit in memory. The output limit does not cap memory use. Input streams without a known size are buffered. Large updates that overwrite the source can need a temporary file as big as the result. Some non-seekable outputs need the same space. File writes are not atomic.
-
-## Build from source
-
-The [generator](generate.py) checks ten Rattle source files against their recorded hashes before translating the scalar decoder and instruction reader into [Rust](src/core.rs). The [file handling](src/stream.rs) is separate Rust code. Regenerate only after reviewing changes to those inputs.
-
-From the project root, check the translation with `python3 native/generate.py --check`. To build the supplied Rust sources, use Rust 1.101.0 in the `native` directory. There are no external Cargo dependencies.
+The [core generator](generate.py) checks source hashes and translates the Rattle number reader, instruction table, address cache, copy loops, checksum logic and window decoder. The [scheduler generator](schedule.py) translates the frame checks, weighted worker split, read batches and history calculations. Run both checks from the repository root with Python 3.11 or newer and rustfmt installed.
 
 ```sh
-cargo build --release --locked --offline -j 1
-cargo test --release --locked --offline -j 1
+python3 native/generate.py --source-root . --check
+python3 native/schedule.py --check
 ```
 
-On Windows, use the x64 MSVC toolchain with the C++ build tools installed. Set the following variable in PowerShell before running both commands to include the C runtime in the executable.
+Rust uses a [bounded slice copy](src/transfer.rs) in place of the Rattle compiler's inline memory copy. Short ranges use fixed-size copies on both ends. Longer ranges copy the middle in 64-byte blocks. Tests compare the entire range and its untouched neighbors.
 
-```powershell
-$env:RUSTFLAGS = "-C target-feature=+crt-static"
-```
+The Linux proofs apply to the Rattle code. The generated Rust, [hardware checksum routines](src/checksum.rs) and native file handling are tested separately. Rust uses CPU detection for AVX2 or NEON with a portable fallback. The 64-byte entry point can also use AVX-512 VNNI.
 
-The executable is in `target/release/`. Run it with `--help` for usage or `--version` to check the build.
+The [file driver](src/parallel.rs) can split independent windows across up to four workers. It maps regular inputs and sends runs of literal and source slices to the file together. Dense patches use the in-memory decoder. The [serial path](src/stream.rs) handles prior output references, aliases, devices and larger windows. Checked updates on that path keep the result private until verification. Older bytes can spill to a temporary file.
+
+The output limit only bounds the result size. The serial path buffers the patch and any source stream without a known length. Allow room for a temporary copy of the result when overwriting inputs or using checked or dependent windows. File writes are not atomic.

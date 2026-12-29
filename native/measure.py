@@ -77,8 +77,8 @@ def process(cmd, folder, patch, output):
     if 'apply' in cmd:
         args.append('-o')
     args.append(output)
-    if len(cmd) == 1:
-        args.append(str((folder/'target').stat().st_size))
+    if len(cmd) == 1 and (folder/'target').stat().st_size > (64 << 20):
+        args.append('2147483648')
     start = time.perf_counter_ns()
     result = subprocess.run(args, capture_output=True, stdin=subprocess.DEVNULL, timeout=180)
     return result, time.perf_counter_ns() - start
@@ -95,7 +95,9 @@ def trial(args, cmd, folder, patch, output, expected):
         call = [*cmd, folder / 'source', patch, folder / 'target', output, str(args.iterations + 1)]
     else:
         call = [args.timer, '--matrix', args.pages, 'time', '-', *cmd, folder / 'source',
-                patch, output, str((folder / 'target').stat().st_size)]
+                patch, output]
+        if (folder/'target').stat().st_size > (64 << 20):
+            call.append('2147483648')
     proc = subprocess.run(call, capture_output=True, stdin=subprocess.DEVNULL, timeout=180)
     if args.mode == 'memory' and proc.returncode == 1 and len(cmd) > 1:
         require(not output.exists(), 'rejection with output')
@@ -120,7 +122,9 @@ def main(args):
     meta = dict(host=platform.system(), arch=platform.machine(), kernel=platform.release(),
                 affinity=sorted(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else None,
                 mode=args.mode, pages=args.pages if args.mode == 'file' else None,
-                rounds=args.rounds, binaries=hashes)
+                rounds=args.rounds, binaries=hashes, cases=args.cases or [
+                    k for k in cases if k.startswith('inputs/')], formats=args.formats,
+                iterations=args.iterations if args.mode == 'memory' else 1)
     args.report.with_suffix('.json').write_text(json.dumps(meta, indent=2) + '\n')
     ratios = {}
     with tempfile.TemporaryDirectory(dir=args.scratch) as temp, args.report.open('w', newline='') as f:

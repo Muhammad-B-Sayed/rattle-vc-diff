@@ -42,8 +42,8 @@ jobs:
         run: echo "RUSTFLAGS=-C target-feature=+crt-static" >> "$GITHUB_ENV"
       - name: Identify host and check translations
         run: |
-          rustup update stable --no-self-update
-          rustup default stable
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt --no-self-update
+          rustup default 1.101.0
           rustc -vV
           python -c 'import platform; print(platform.platform(), platform.machine())'
           python native/generate.py --source-root . --check
@@ -57,6 +57,7 @@ jobs:
         run: |
           exe=native/target/release/rattle-vcdiff-native
           if [ "$RUNNER_OS" = Windows ]; then exe="$exe.exe"; fi
+          python native/check-fresh.py --candidate "$exe" --cases 64
           python native/check-size.py "$exe"
           python native/check-offsets.py "$exe"
       - uses: actions/checkout@v4
@@ -83,12 +84,25 @@ jobs:
           export VCDIFF_RATTLE="$PWD/${archive%.tar.gz}/bin/rattle-vcdiff"
           VCDIFF_CASES_COUNT=1024 cargo test --release --locked --manifest-path native/Cargo.toml --test property -- --ignored --exact python_parity --nocapture
           cc -O2 benchmarks/time-one.c -o build/time-one
-          python native/measure.py --inputs build/native-comparison --mode file --timer build/time-one --rattle "$VCDIFF_RATTLE" --rounds 10 --report build/results/linux.csv
+          RUSTFLAGS="-C target-cpu=x86-64-v3 -C target-feature=+crt-static" cargo build --release --locked --manifest-path native/Cargo.toml --target-dir build/linux-v3
+          python native/measure.py --native build/linux-v3/release --inputs build/native-comparison --mode file --timer build/time-one --rattle "$VCDIFF_RATTLE" --rounds 10 --report build/results/linux.csv
       - name: Compare native libraries on matching inputs
         run: |
           python native/measure.py --report build/results/memory.csv --inputs build/native-comparison --rivals build/native-comparison/bin
       - name: Compare full native processes
         run: python native/measure.py --mode process --rounds 9 --report build/results/process.csv --inputs build/native-comparison --rivals build/native-comparison/bin
+      - name: Check timing records and retain the exact tested executable
+        run: |
+          python native/recheck.py build/results/memory.csv build/results/process.csv --out build/results/medians.csv
+          exe=native/target/release/rattle-vcdiff-native
+          if [ "$RUNNER_OS" = Windows ]; then exe="$exe.exe"; fi
+          python - "$exe" <<'PY'
+          import hashlib, json, pathlib, shutil, sys
+          src = pathlib.Path(sys.argv[1])
+          dest = pathlib.Path('build/results')
+          assert hashlib.sha256(src.read_bytes()).hexdigest() == json.loads((dest / 'process.json').read_text())['binaries']['native']
+          shutil.copyfile(src, dest / src.name)
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.host }}

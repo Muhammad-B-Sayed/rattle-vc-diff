@@ -611,3 +611,59 @@ fn independent_windows_and_ordered_failure() {
         }
     }
 }
+
+#[test]
+fn sparse_readback_and_independent_tail() {
+    let temp = Scratch::new("readback");
+    let src = temp.0.join("old");
+    let patch = temp.0.join("delta");
+    let out = temp.0.join("out");
+    let seed: Vec<u8> = (0..10007).map(|k| (k * 37) as u8).collect();
+    fs::write(&src, &seed).unwrap();
+    let mut p = HEADER.to_vec();
+    let mut expected = Vec::new();
+    // A second window tests absolute file positions with a nonzero base.
+    for _ in 0..2 {
+        let mut codes = vec![19];
+        codes.extend(var(seed.len()));
+        let mut addresses = vec![0];
+        let mut bytes = seed.clone();
+        for (pos, count) in [(817, 31), (307, 100033), (110000, 80000)] {
+            codes.push(19);
+            codes.extend(var(count));
+            addresses.extend(var(seed.len() + pos));
+            for i in 0..count {
+                bytes.push(bytes[pos + i]);
+            }
+        }
+        codes.push(2);
+        bytes.push(33);
+        p.extend(window(
+            (1, seed.len(), 0),
+            bytes.len(),
+            b"!",
+            &codes,
+            &addresses,
+        ));
+        expected.extend(bytes);
+    }
+    fs::write(&patch, &p).unwrap();
+    run(
+        &src,
+        &patch,
+        &out,
+        u64::MAX,
+        b"",
+        &expected,
+        "fresh readback",
+    );
+    run(
+        &src,
+        &patch,
+        &out,
+        u64::MAX,
+        b"",
+        &expected,
+        "existing path",
+    );
+}
