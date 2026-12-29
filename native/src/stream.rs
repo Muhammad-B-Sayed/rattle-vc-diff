@@ -1,7 +1,10 @@
-//! Validate all windows before opening the destination. The same traversal
-//! runs again to emit operations without retaining a list of instructions.
-use crate::Failure;
-use rattle_vcdiff_native::{byte, decode, header, number, piece, visit, DecodeError, Part};
+//! Serial fallback for prior-target windows, aliases, devices and oversized frames.
+//! A checked window needs real bytes, so its output remains private until success.
+#![forbid(unsafe_code)]
+use crate::{parallel, schedule, Failure};
+use rattle_vcdiff_native::{
+    byte, checksum_word, decode, digest, header, number, piece, visit, DecodeError, Part,
+};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Cursor, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -30,16 +33,30 @@ fn regular_file(file: &File, _path: &Path) -> io::Result<Option<fs::Metadata>> {
     }
 }
 
+enum Event<'a> {
+    Emit(Part<'a>),
+    Start,
+    Verify(u32),
+}
+
+// None means a preflight encountered a checksum. Never scan ahead and
+// report a later window error in preference to this checksum.
 fn walk<'a, E: From<DecodeError>>(
     source_len: u64,
     patch: &'a [u8],
     limit: usize,
-    mut emit: impl FnMut(Part<'a>) -> Result<(), E>,
-) -> Result<usize, E> {
+    preflight: bool,
+    mut emit: impl FnMut(Event<'a>) -> Result<(), E>,
+) -> Result<Option<usize>, E> {
     let mut rest = header(patch)?;
     let mut written = 0usize;
     while !rest.is_empty() {
-        let flag = byte(&mut rest)?;
+        let indicator = byte(&mut rest)?;
+        if indicator > 7 {
+            return Err(DecodeError::UnsupportedFeature.into());
+        }
+        let flag = indicator & 3;
+        let checked = indicator & 4 != 0;
         let (dictionary, offset) = match flag {
             0 => (0, 0),
             1 | 2 => {
@@ -60,19 +77,23 @@ fn walk<'a, E: From<DecodeError>>(
         };
         let length = number(&mut rest)?;
         let mut body = piece(&mut rest, length)?;
-        let size = number(&mut body)?;
-        if byte(&mut body)? != 0 {
-            return Err(DecodeError::UnsupportedFeature.into());
-        }
-        let data = number(&mut body)?;
-        let codes = number(&mut body)?;
-        let addresses = number(&mut body)?;
-        if data + codes + addresses != body.len() {
+        let (size, data, codes, addresses) = schedule::dimensions(&mut body)?;
+        let extra = if checked { 4 } else { 0 };
+        if extra + data + codes + addresses != body.len() {
             return Err(DecodeError::InvalidWindowBounds.into());
         }
         if size > limit - written {
             return Err(DecodeError::OutputTooSmall.into());
         }
+        let expected = if checked {
+            if preflight {
+                return Ok(None);
+            }
+            emit(Event::Start)?;
+            Some(checksum_word(piece(&mut body, 4)?))
+        } else {
+            None
+        };
         let (data, body) = body.split_at(data);
         let (codes, addresses) = body.split_at(codes);
         let mut pos = written;
@@ -88,12 +109,15 @@ fn walk<'a, E: From<DecodeError>>(
                 Part::Literal(s) => s.len(),
                 Part::Read(_, n) | Part::Back(_, n) | Part::Fill(_, n) | Part::Tile(_, n) => n,
             };
-            emit(op)
+            emit(Event::Emit(op))
         })?;
         debug_assert_eq!(pos - written, size);
+        if let Some(word) = expected {
+            emit(Event::Verify(word))?;
+        }
         written = pos;
     }
-    Ok(written)
+    Ok(Some(written))
 }
 
 // Sparse updates can declare a multi-gigabyte source segment and copy only
@@ -173,6 +197,8 @@ struct Output {
     flushed: usize,
     block: Vec<u8>,
     capacity: usize,
+    // Start index of the not-yet-summed suffix in the current block.
+    checksum: Option<(usize, u32)>,
 }
 
 impl Output {
@@ -189,6 +215,7 @@ impl Output {
             flushed: 0,
             block: Vec::with_capacity(size.min(capacity)),
             capacity,
+            checksum: None,
         };
         if size <= capacity {
             return Ok(out);
@@ -261,7 +288,23 @@ impl Output {
         Ok(())
     }
 
+    // Join per-block Adler-32s. The right block already includes a
+    // starting 1, so only the left sum minus 1 contributes to its weight.
+    fn update_checksum(&mut self) {
+        if let Some((start, left)) = self.checksum {
+            let data = &self.block[start..];
+            let right = digest::<0>(data);
+            const MOD: u64 = 65521;
+            let adjustment = ((left & 65535) as u64 + MOD - 1) % MOD;
+            let low = (adjustment + (right & 65535) as u64) % MOD;
+            let high =
+                ((left >> 16) as u64 + (right >> 16) as u64 + adjustment * data.len() as u64) % MOD;
+            self.checksum = Some((0, ((high << 16) | low) as u32));
+        }
+    }
+
     fn flush_block(&mut self) -> io::Result<()> {
+        self.update_checksum();
         if let Some(file) = self.file.as_mut() {
             file.write_all(&self.block)?;
             self.flushed += self.block.len();
@@ -361,8 +404,8 @@ fn rebuild<R: Read + Seek>(
     limit: usize,
 ) -> Result<(), Failure> {
     let mut history = false;
-    let total = walk::<DecodeError>(length, patch, limit, |part| {
-        history |= matches!(part, Part::Back(_, n) if n>0);
+    let total = walk::<DecodeError>(length, patch, limit, true, |event| {
+        history |= matches!(event, Event::Emit(Part::Back(_, n)) if n>0);
         Ok(())
     })?;
     let mut src = Source {
@@ -370,8 +413,29 @@ fn rebuild<R: Read + Seek>(
         length,
         pages: vec![(u64::MAX, Vec::new()); SLOTS],
     };
-    let mut out = Output::new(output, total, history, input)?;
-    walk::<Failure>(length, patch, limit, |part| Ok(out.append(&mut src, part)?))?;
+    let mut out = match total {
+        Some(total) => Output::new(output, total, history, input)?,
+        None => {
+            // A dependent window can refer to any earlier result, including
+            // an unchecked prefix. Stage the whole stream, not just one window.
+            let mut staged = Output::new(output, 0, true, None)?;
+            staged.stage(&std::env::temp_dir())?;
+            staged
+        }
+    };
+    walk::<Failure>(length, patch, limit, false, |event| {
+        match event {
+            Event::Emit(part) => out.append(&mut src, part)?,
+            Event::Start => out.checksum = Some((out.block.len(), 1)),
+            Event::Verify(word) => {
+                out.update_checksum();
+                if out.checksum.take() != Some((0, word)) {
+                    return Err(DecodeError::ChecksumMismatch.into());
+                }
+            }
+        }
+        Ok(())
+    })?;
     drop(src);
     Ok(out.finish(output)?)
 }
@@ -385,8 +449,19 @@ pub fn apply(old: &Path, patch: &Path, output: &Path, limit: usize) -> Result<()
         options.share_mode(1); // FILE_SHARE_READ
     }
     let mut source = options.open(old)?;
-    let patch = fs::read(patch)?;
-    if let Some(meta) = regular_file(&source, old)? {
+    let meta = regular_file(&source, old)?;
+    let mut patch_file = options.open(patch)?;
+    if let Some(ref info) = meta {
+        if let Some(pm) = regular_file(&patch_file, patch)? {
+            if parallel::apply(&source, info.len(), &patch_file, pm.len(), output, limit)? {
+                return Ok(());
+            }
+        }
+    }
+    let mut patch = Vec::new();
+    patch_file.read_to_end(&mut patch)?;
+    drop(patch_file);
+    if let Some(meta) = meta {
         // Many short instructions are cheaper to execute directly on slices.
         // The guess only sizes scratch space. An underestimate is never a
         // decode error unless the caller's actual output limit was reached.

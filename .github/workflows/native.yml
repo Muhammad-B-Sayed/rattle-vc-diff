@@ -1,0 +1,53 @@
+name: Native decoder
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, native/v02]
+    paths:
+      - 'native/**'
+      - '.github/workflows/native.yml'
+      - '*/src/*.rt'
+      - 'checksum/fast/src/*.rt'
+permissions:
+  contents: read
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    name: ${{ matrix.host }}
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-24.04, macos-15, macos-15-intel, windows-2025]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Identify host and check translations
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc -vV
+          python -c 'import platform; print(platform.platform(), platform.machine())'
+          python native/generate.py --check
+          python native/schedule.py --check
+      - name: Build and test optimized code
+        run: |
+          cargo build --release --locked --manifest-path native/Cargo.toml --bins --examples
+          cargo test --release --locked --manifest-path native/Cargo.toml
+          cargo test --release --locked --manifest-path native/Cargo.toml --test property -- --ignored --exact python_parity --nocapture
+      - name: Exercise large files
+        run: |
+          exe=native/target/release/rattle-vcdiff-native
+          if [ "$RUNNER_OS" = Windows ]; then exe="$exe.exe"; fi
+          python native/check-size.py "$exe"
+          python native/check-offsets.py "$exe"

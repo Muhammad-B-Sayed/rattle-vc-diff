@@ -160,8 +160,8 @@ fn replay() {
     let out = temp.0.join("new.bin");
     let path = std::env::var_os("VCDIFF_CASES").expect("set VCDIFF_CASES");
     let mut r = BufReader::new(File::open(path).unwrap());
-    assert_eq!(&next::<4>(&mut r), b"RV01");
-    for _ in 0..7776 {
+    assert_eq!(&next::<4>(&mut r), b"RV02");
+    for _ in 0..12445 {
         let cap = u64::from_le_bytes(next(&mut r));
         let name = String::from_utf8(field(&mut r)).unwrap();
         fs::write(&src, field(&mut r)).unwrap();
@@ -180,7 +180,7 @@ fn replay() {
         );
     }
     assert_eq!(r.read(&mut [0u8]).unwrap(), 0);
-    println!("Passed 47 fixtures, 601 decoder checks and 7128 bit changes");
+    println!("Passed 72 fixtures, 885 decoder checks and 11488 bit changes");
 }
 
 const HEADER: &[u8] = b"\xd6\xc3\xc4\0\0";

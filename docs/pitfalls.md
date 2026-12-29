@@ -68,3 +68,7 @@ Record every subtle Rattle, AnTT, Bazel, or RFC 3284 mistake here in the same co
 - A window may produce more than 131,072 queued operations before filling its buffer. A queue flush creates a new boundary too. A narrow bucket needs its own initial low bound and a segment limit of bucket count times bucket width.
 - With two alternating file buffers, returning immediately on a write error strands the reader at the next barrier. Both sides must finish the synchronization rounds after recording failure. The file-size-limit test forces this error in the middle of a series.
 - A long target copy can stream its repeated seed even when literals, fills or dictionary copies follow it. Stop the backward scan at the first target copy encountered, including a short one. Otherwise the suffix might still need an earlier output byte that the writer discarded. The boundary cases include an empty literal and a 65,537-byte source copy.
+
+### Native v2 file decoding
+
+A valid window layout says nothing about the checksum of the reconstructed bytes. A bad checksum in window one has priority over a malformed header in window two. Stop the serial preflight at the first checked window, include any earlier output in the history and check each window before parsing the next. Compute a fresh Adler-32 for each window, even when multiple windows share a write buffer. The parallel scheduler can decline a patch, but only the ordered decoder can decide its error. A speculative writer must never truncate an existing path, including a hard link to either input.
