@@ -1,0 +1,45 @@
+{
+  "host": "Linux",
+  "arch": "x86_64",
+  "kernel": "7.0.0-1020-azure",
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "mode": "file",
+  "pages": "off",
+  "rounds": 10,
+  "binaries": {
+    "native": "6d8cecb760aa7a97f414e338e8af7d5fe61b5dc4e1b31671259800d64a7c4b6b",
+    "rattle": "1cb53bfb1a158d1b63a73868aed0868f04ee74e87f7566f3ef783797a3ad99aa"
+  },
+  "cases": [
+    "inputs/small",
+    "inputs/edits",
+    "inputs/fixed",
+    "inputs/overlap",
+    "inputs/partial",
+    "inputs/mixed",
+    "inputs/large",
+    "inputs/scatter",
+    "inputs/history",
+    "inputs/literal",
+    "inputs/dense",
+    "inputs/sqlite",
+    "inputs/sqlite-zip",
+    "inputs/pairs",
+    "inputs/interior",
+    "inputs/scatter-back",
+    "inputs/make",
+    "inputs/make-old",
+    "inputs/jq",
+    "inputs/curl"
+  ],
+  "formats": [
+    "plain",
+    "checked"
+  ],
+  "iterations": 1
+}

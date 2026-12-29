@@ -1,0 +1,43 @@
+{
+  "host": "Darwin",
+  "arch": "x86_64",
+  "kernel": "24.6.0",
+  "affinity": null,
+  "mode": "memory",
+  "pages": null,
+  "rounds": 4,
+  "binaries": {
+    "native": "bf93af09ad2e0cd92deb3eaddf4a4f927a1fc5d9719302f28225f04acacd08ce",
+    "xdelta3": "36dd306692dd687a2ee19dcf9a9723e887b308d81dfa5d3f0f74566773d3e786",
+    "open-vcdiff": "36dd306692dd687a2ee19dcf9a9723e887b308d81dfa5d3f0f74566773d3e786",
+    "lotlab": "e1da98bfd0b8d8a8dfcbaacd145969106ee8d31b022b5e30d9af50060bd7819d",
+    "oxidelta": "e1da98bfd0b8d8a8dfcbaacd145969106ee8d31b022b5e30d9af50060bd7819d"
+  },
+  "cases": [
+    "inputs/small",
+    "inputs/edits",
+    "inputs/fixed",
+    "inputs/overlap",
+    "inputs/partial",
+    "inputs/mixed",
+    "inputs/large",
+    "inputs/scatter",
+    "inputs/history",
+    "inputs/literal",
+    "inputs/dense",
+    "inputs/sqlite",
+    "inputs/sqlite-zip",
+    "inputs/pairs",
+    "inputs/interior",
+    "inputs/scatter-back",
+    "inputs/make",
+    "inputs/make-old",
+    "inputs/jq",
+    "inputs/curl"
+  ],
+  "formats": [
+    "plain",
+    "checked"
+  ],
+  "iterations": 7
+}

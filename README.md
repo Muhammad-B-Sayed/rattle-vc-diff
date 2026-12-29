@@ -43,7 +43,9 @@ Version 0.2 reads xdelta3 application headers and verifies each window checksum 
 
 ### macOS and Windows
 
-These previews are Rust translations of version 0.1. They require patches without application headers or checksums. The Linux proofs and timings apply only to the Rattle builds.
+The downloads above are Rust translations of version 0.1. They require patches without application headers or checksums.
+
+The [native 0.2 preview](native/README.md) builds from source on Apple silicon, Intel Mac and Windows x64. It reads application headers, checks Adler-32 and can process independent windows in parallel. The Linux proofs apply to the Rattle decoder. The Rust translation has its own tests and measurements.
 
 Unpack the download and open a terminal in the extracted folder. Both previews run without Linux, Rust or Rattle installed. The Mac build has no Apple notarization, and the Windows build has no publisher signature.
 

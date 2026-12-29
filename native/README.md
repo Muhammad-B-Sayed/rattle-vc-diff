@@ -1,5 +1,7 @@
 # Native VCDIFF decoder
 
+The [test report](../reports/native-v02/README.md) compares native builds on three desktop platforms.
+
 The native decoder combines an old file and a VCDIFF patch to make a new file. It runs directly on macOS and Windows. The source here tracks Rattle VCDIFF 0.2.0.
 
 **The published desktop downloads are still version 0.1.0-preview.3.** Those two programs require patches without application headers or checksums. The [old test record](verification.md) covers those exact downloads.

@@ -39,7 +39,7 @@ def readme(platform):
         shell = "Terminal"
         exe = "./" + PRODUCT
         show = "cat hello.txt"
-        build = ("The Mac build has an ad hoc signature. Apple has not notarized this preview.\n"
+        build = ("Apple has not notarized this preview.\n"
                  "No separate Rust installation is required.")
     return f"""Rattle VCDIFF {VERSION} for {system}
 

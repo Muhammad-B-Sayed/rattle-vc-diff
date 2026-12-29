@@ -3,6 +3,7 @@
 import argparse
 from collections import defaultdict
 import csv
+import gzip
 import json
 from pathlib import Path
 from statistics import median, geometric_mean
@@ -13,10 +14,12 @@ from matrix.common import inventory, require
 
 
 def recheck(path, cases, results_out):
-    meta = json.loads(path.with_suffix('.json').read_text())
+    compressed = path.suffix == '.gz'
+    name = path.with_suffix('') if compressed else path
+    meta = json.loads(name.with_suffix('.json').read_text())
     samples = defaultdict(lambda: defaultdict(list))
     patches = {}
-    with path.open(newline='') as stream:
+    with (gzip.open(path, 'rt', newline='') if compressed else path.open(newline='')) as stream:
         for row in csv.DictReader(stream):
             case, fmt, key = row['case'], row['format'], row['decoder']
             require(case in cases and key in meta['binaries'] and fmt in ('plain','checked','xdelta'),
@@ -58,10 +61,10 @@ def recheck(path, cases, results_out):
             if key != 'native':
                 ratio = other / results['native']
                 totals[fmt,key].append(ratio)
-                results_out.append([path.parent.name, path.stem, case, fmt, key,
+                results_out.append([path.parent.name, name.stem, case, fmt, key,
                                      results['native'], other, f'{ratio:.6f}'])
     for (fmt, key), xs in totals.items():
-        print(path.parent.name, path.stem, fmt, key, f'{geometric_mean(xs):.4f}x',
+        print(path.parent.name, name.stem, fmt, key, f'{geometric_mean(xs):.4f}x',
               f'{sum(x>1 for x in xs)}/{len(xs)}', f'worst {min(xs):.3f}x')
 
 
