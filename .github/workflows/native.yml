@@ -8,6 +8,11 @@ on:
       - '.github/workflows/native.yml'
       - '*/src/*.rt'
       - 'checksum/fast/src/*.rt'
+      - 'files/layout/src/*.rt'
+      - 'benchmarks/race.py'
+      - 'benchmarks/library/rust/**'
+      - 'benchmarks/matrix/prepare.py'
+      - 'corpus/**/*.json'
 permissions:
   contents: read
 concurrency:
@@ -62,9 +67,28 @@ jobs:
           persist-credentials: false
       - name: Build native references and verify pinned inputs
         run: python native/compare/build.py build/native-comparison
+      - name: Verify files and errors for all three patch formats
+        run: |
+          exe=native/target/release/rattle-vcdiff-native
+          if [ "$RUNNER_OS" = Windows ]; then exe="$exe.exe"; fi
+          mkdir -p build/results
+          python native/check-archives.py --candidate "$exe" --inputs build/native-comparison --small --report build/results/files.csv
+      - name: Compare with the published Rattle executable
+        if: runner.os == 'Linux'
+        run: |
+          archive=rattle-vc-diff-0.2.0-linux-x86_64.tar.gz
+          curl -fsSL --retry 2 --proto '=https' --max-time 60 "https://github.com/Muhammad-B-Sayed/rattle-vc-diff/releases/download/v0.2.0/$archive" -o "$archive"
+          sha256sum -c reports/v02/release/package.sha256
+          tar -xzf "$archive"
+          export VCDIFF_RATTLE="$PWD/${archive%.tar.gz}/bin/rattle-vcdiff"
+          VCDIFF_CASES_COUNT=1024 cargo test --release --locked --manifest-path native/Cargo.toml --test property -- --ignored --exact python_parity --nocapture
+          cc -O2 benchmarks/time-one.c -o build/time-one
+          python native/measure.py --inputs build/native-comparison --mode file --timer build/time-one --rattle "$VCDIFF_RATTLE" --rounds 10 --report build/results/linux.csv
       - name: Compare native libraries on matching inputs
         run: |
           python native/measure.py --report build/results/memory.csv --inputs build/native-comparison --rivals build/native-comparison/bin
+      - name: Compare full native processes
+        run: python native/measure.py --mode process --rounds 9 --report build/results/process.csv --inputs build/native-comparison --rivals build/native-comparison/bin
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.host }}

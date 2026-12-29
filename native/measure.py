@@ -11,6 +11,7 @@ import statistics as stats
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -59,6 +60,10 @@ def commands(args):
     if args.rattle:
         tools['rattle'] = [args.rattle]
     if args.rivals:
+        if args.mode == 'process':
+            tools['xdelta3'] = [args.rivals/('xdelta3'+suffix), '-d', '-q', '-D', '-R', '-s']
+            tools['lotlab'] = [args.rivals/('xdelta'+suffix), 'apply', '-s']
+            return tools
         if args.mode != 'memory':
             raise ValueError('library adapters require --mode memory')
         for lang, names in [('c', ['xdelta3', 'open-vcdiff']), ('rust', ['lotlab', 'oxidelta'])]:
@@ -67,8 +72,25 @@ def commands(args):
     return tools
 
 
+def process(cmd, folder, patch, output):
+    args = [*cmd, folder/'source', patch]
+    if 'apply' in cmd:
+        args.append('-o')
+    args.append(output)
+    if len(cmd) == 1:
+        args.append(str((folder/'target').stat().st_size))
+    start = time.perf_counter_ns()
+    result = subprocess.run(args, capture_output=True, stdin=subprocess.DEVNULL, timeout=180)
+    return result, time.perf_counter_ns() - start
+
+
 def trial(args, cmd, folder, patch, output, expected):
     output.unlink(missing_ok=True)
+    if args.mode == 'process':
+        proc, elapsed = process(cmd, folder, patch, output)
+        require(proc.returncode == 0, f'{cmd} failed on {patch}: {proc.returncode} {proc.stderr[:240]}')
+        require(digest(output) == expected, f'wrong bytes {cmd} {patch}')
+        return [elapsed]
     if args.mode == 'memory':
         call = [*cmd, folder / 'source', patch, folder / 'target', output, str(args.iterations + 1)]
     else:
@@ -90,6 +112,7 @@ def trial(args, cmd, folder, patch, output, expected):
 
 
 def main(args):
+    os.environ.pop('XDELTA', None)
     tools = commands(args)
     cases = inventory()
     args.report.parent.mkdir(parents=True, exist_ok=True)
@@ -120,8 +143,19 @@ def main(args):
                         if not check_rejection(cmd, folder, damaged, Path(temp)/'out'):
                             w.writerow([case, fmt, key, -1, 'ignored_checksum', '', sha])
                             del active[key]
+                if args.mode == 'process' and fmt != 'plain':
+                    damaged = Path(temp)/'damaged'
+                    damage(patch, damaged)
+                    out = Path(temp)/'control'
+                    for key, cmd in tools.items():
+                        out.unlink(missing_ok=True)
+                        proc, _ = process(cmd, folder, damaged, out)
+                        require(0 < proc.returncode < 128, f'{key}: bad checksum not rejected normally')
+                        if key == 'native':
+                            require(proc.stderr == b'ERR:ChecksumMismatch\n' and not out.exists(),
+                                    'incorrect checksum diagnostic or leaked output')
                 # File trials warm the same paths once. Each timed call uses a fresh output.
-                for r in range(-int(args.mode == 'file'), args.rounds):
+                for r in range(-int(args.mode != 'memory'), args.rounds):
                     for key in order((case, fmt), r, active):
                         vals = trial(args, tools[key], folder, patch, Path(temp) / 'out', expected)
                         if r >= 0:
@@ -147,7 +181,7 @@ def main(args):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--mode', choices=['memory','file'], default='memory')
+    p.add_argument('--mode', choices=['memory','file','process'], default='memory')
     p.add_argument('--inputs', type=Path, default=ROOT/'build/v02')
     p.add_argument('--native', type=Path, default=HERE/'target/release')
     p.add_argument('--timer', type=Path, default=ROOT/'build/v02/time-one')

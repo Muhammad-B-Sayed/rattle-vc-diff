@@ -159,6 +159,7 @@ mod decoder {
         }
 
         /// On success, next_offset points just past the first terminating byte.
+        #[inline(always)]
         pub fn decode_varint(buf: &[u8], offset: usize) -> Result<VarintResult, VarintError> {
             if offset > buf.len() {
                 return Err(VarintError::Truncated);
@@ -194,6 +195,7 @@ mod decoder {
             Ok(*b)
         }
 
+        #[inline(always)]
         pub fn number(input: &mut &[u8]) -> Result<usize, DecodeError> {
             match decode_varint(*input, 0) {
                 Ok(n) => {
@@ -238,6 +240,7 @@ mod decoder {
         }
 
         /// Decode one address. The cache changes only after the address is valid.
+        #[inline(always)]
         pub fn read(cache: &mut Cache, mode: usize, here: usize, input: &mut &[u8]) -> Result<usize, DecodeError> {
             let address = match mode {
                 0 => reader::number(input)?,
@@ -502,6 +505,7 @@ mod decoder {
         }
 
         /// Zero selects portable doubling. Otherwise use the given target block size.
+        #[inline(always)]
         pub fn copy(
             out: &mut [u8],
             end: usize,

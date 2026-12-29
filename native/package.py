@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bundle only the two tested desktop programs. Does not upload anything."""
+"""Bundle only desktop binaries on the verified hash list. Does not upload anything."""
 import argparse
 import gzip
 import hashlib
@@ -17,6 +17,7 @@ PACKAGE = tomllib.loads((HERE / "Cargo.toml").read_text())["package"]
 PRODUCT = PACKAGE["name"]
 VERSION = PACKAGE["version"]
 MAC = "macos-arm64"
+INTEL = "macos-x86_64"
 WINDOWS = "windows-x86_64"
 NOTICE_HASH = "6ff267b906703be75054cd9148037ad347f3afa78f189108e60bd9933a0e3766"
 
@@ -32,14 +33,14 @@ def readme(platform):
         exe = ".\\" + PRODUCT + ".exe"
         show = "Get-Content hello.txt"
         build = ("This preview has no publisher signature. It includes the Microsoft C runtime.\n"
-                 "The tested program ran on Windows 11 without a separate Rust installation.")
+                 "No separate Rust installation is required.")
     else:
-        system = "Mac with Apple silicon"
+        system = "Mac with Apple silicon" if platform == MAC else "Intel Mac"
         shell = "Terminal"
         exe = "./" + PRODUCT
         show = "cat hello.txt"
         build = ("The Mac build has an ad hoc signature. Apple has not notarized this preview.\n"
-                 "The tested program runs directly on Apple silicon.")
+                 "No separate Rust installation is required.")
     return f"""Rattle VCDIFF {VERSION} for {system}
 
 This command-line program rebuilds a file using an older copy and a VCDIFF
@@ -59,10 +60,12 @@ The default limit is 64 MiB. For larger files, add the maximum number of
 output bytes as a fourth argument. For example, 1073741824 allows 1 GiB.
 
 The program accepts uncompressed VCDIFF version 0 with the default code
-table. It rejects optional headers, embedded checksums and compression.
+table. It reads application headers and verifies Adler-32 when present.
+It rejects custom code tables and secondary compression. Keep the source
+and patch unchanged while the decoder runs. Use a stable output path.
 A compatible patch can be created with this command.
 
-  xdelta3 -e -D -S none -A -n -s old.bin new.bin update.vcdiff
+  xdelta3 -e -D -S none -s old.bin new.bin update.vcdiff
 
 A rejected patch leaves an existing output unchanged. A disk error can leave
 a partial file. Always check the result against the publisher's hash before
@@ -74,7 +77,7 @@ Exit codes
   2  Incorrect arguments
   3  File error
 
-This preview is a single-threaded Rust translation. The mathematical proofs
+This preview is a native Rust translation. The mathematical proofs
 and speed results for the Linux Rattle decoder do not cover this build.
 {build}
 """.encode()
@@ -97,6 +100,12 @@ def contents(platform, binary, docs):
     files["notices/rust/COPYRIGHT-library.html"] = notice
     for path in licenses:
         files["notices/rust/licenses/" + path.name] = path.read_bytes()
+    for dep in tomllib.loads((HERE / "Cargo.lock").read_text())["package"]:
+        name = dep["name"]
+        if name == PRODUCT or (platform == WINDOWS and name == "libc"):
+            continue
+        path = f"notices/{name}-{dep['version']}.txt"
+        files[path] = (HERE / path).read_bytes()
     files["SHA256SUMS"] = "".join(f"{digest(data)}  {name}\n" for name, data in files.items()).encode()
     return files
 
@@ -128,13 +137,14 @@ def bundle(directory, platform, files):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mac", type=Path, help="tested Apple silicon executable")
+    parser.add_argument("--intel", type=Path, help="tested Intel Mac executable")
     parser.add_argument("--windows", type=Path, help="tested Windows x64 executable")
     parser.add_argument("--output", type=Path, default=ROOT / "build/native-preview" / VERSION)
     args = parser.parse_args()
-    inputs = {MAC: args.mac, WINDOWS: args.windows}
+    inputs = {MAC: args.mac, INTEL: args.intel, WINDOWS: args.windows}
     builds = {platform: path.read_bytes() for platform, path in inputs.items() if path}
     if not builds:
-        parser.error("Supply --mac, --windows or both")
+        parser.error("Supply --mac, --intel or --windows")
     records = (HERE / "verified.sha256").read_text().splitlines()
     hashes = {label: sha for sha, label in (line.split() for line in records)}
     if len(hashes) != len(records):

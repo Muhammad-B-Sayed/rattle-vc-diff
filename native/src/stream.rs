@@ -368,10 +368,11 @@ impl Output {
     fn copy_back(&mut self, start: usize, distance: usize, count: usize) -> io::Result<()> {
         let seed = count.min(distance);
         self.block.resize(start + seed, 0);
-        let disk = distance.saturating_sub(start).min(seed);
+        let (pos, disk) = schedule::history_span(self.flushed + start, start, distance, seed)
+            .ok_or(io::ErrorKind::InvalidData)?;
         if disk != 0 {
             let file = self.file.as_mut().ok_or(io::ErrorKind::UnexpectedEof)?;
-            file.seek(SeekFrom::Start((self.flushed + start - distance) as u64))?;
+            file.seek(SeekFrom::Start(pos as u64))?;
             file.read_exact(&mut self.block[start..start + disk])?;
             file.seek(SeekFrom::Start(self.flushed as u64))?;
         }

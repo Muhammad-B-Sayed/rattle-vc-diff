@@ -204,7 +204,10 @@ fn serial(dict: &[u8], jobs: &[Job<'_>], dest: &mut File) -> Result<(), Failure>
         let (_, data, codes, _) = schedule::dimensions(&mut body)?;
         // For a plain, sparse edit, send validated literal and dictionary
         // slices straight to the output. The plan budget counts code bytes.
-        if !job.checked && codes <= 128 * 1024 && job.size >= 32 * 1024 {
+        // Use the Rattle dense-window cutoff for short instructions. The
+        // direct kernel avoids allocating a descriptor for each tiny copy.
+        if !job.checked && job.cost <= job.size / 16 && codes <= 128 * 1024 && job.size >= 32 * 1024
+        {
             let (literal, tail) = body.split_at(data);
             let (instructions, addresses) = tail.split_at(codes);
             let mut parts = Vec::with_capacity(codes.min(4096));
@@ -295,34 +298,36 @@ fn gather(
         return Ok(false);
     }
     let mut list = [IoSlice::new(&[]); VECTORS];
-    let mut used = 0;
-    for &part in parts {
-        let bytes = match part {
-            Part::Literal(s) => s,
-            Part::Read(a, n) => &source[a..a + n],
-            Part::Back(_, _) => continue,
-            Part::Tile(seed, n) => {
+    let mut first = 0;
+    while first < parts.len() {
+        match parts[first] {
+            Part::Tile(seed, n) => repeated(dest, seed, n, buf)?,
+            Part::Fill(b, n) => repeated(dest, &[b], n, buf)?,
+            Part::Back(_, _) => (), // A nonempty Back would have declined the plan.
+            _ => {
+                // The dictionary is mapped, so the entire range is resident
+                // in the address space. Use v2's cached batch limit.
+                let (next, _, _) =
+                    schedule::batch(parts, first, true).ok_or(io::ErrorKind::InvalidData)?;
+                let mut used = 0;
+                for &part in &parts[first..next] {
+                    let bytes = match part {
+                        Part::Literal(s) => s,
+                        Part::Read(a, n) => schedule::read_span(source, 0, a, n)
+                            .ok_or(io::ErrorKind::InvalidData)?,
+                        _ => return Err(io::ErrorKind::InvalidData.into()),
+                    };
+                    if !bytes.is_empty() {
+                        list[used] = IoSlice::new(bytes);
+                        used += 1;
+                    }
+                }
                 send(dest, &mut list[..used])?;
-                used = 0;
-                repeated(dest, seed, n, buf)?;
+                first = next;
                 continue;
-            }
-            Part::Fill(b, n) => {
-                send(dest, &mut list[..used])?;
-                used = 0;
-                repeated(dest, &[b], n, buf)?;
-                continue;
-            }
-        };
-        if !bytes.is_empty() {
-            list[used] = IoSlice::new(bytes);
-            used += 1;
-            if used == VECTORS {
-                send(dest, &mut list)?;
-                used = 0;
             }
         }
+        first += 1;
     }
-    send(dest, &mut list[..used])?;
     Ok(true)
 }

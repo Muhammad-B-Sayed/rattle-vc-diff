@@ -132,6 +132,12 @@ pub fn checksum_word""")
     wide = extract("wide/src/lib.rt", "/// Copy one")
     wide = wide.replace("pub asm fn", "#[inline(always)]\npub fn")
     bulk = extract("bulk/src/lib.rt", "/// The source")
+    # Preserve the same call boundaries in the hot loop as the Rattle
+    # optimizer. In particular, a constant WIDTH removes two unused branches.
+    integers = integers.replace("pub fn decode_varint(", "#[inline(always)]\npub fn decode_varint(")
+    reader = reader.replace("pub fn number(", "#[inline(always)]\npub fn number(")
+    addresses = addresses.replace("pub fn read(", "#[inline(always)]\npub fn read(")
+    bulk = bulk.replace("pub fn copy(", "#[inline(always)]\npub fn copy(")
     decoder = extract("decoder/src/lib.rt", "// A short literal", "#[test]")
     decoder = decoder.replace("format::checksum_word", "checksum_word")
     decoder = decoder.replace(" The AVX-512 build selects the verified assembly routine.", "")

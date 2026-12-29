@@ -58,7 +58,7 @@ def references(work, cache):
             tar.extractall(work, filter='data')
     run('cmake', '-S', HERE, '-B', work, '-DSOURCES=' + work.as_posix(),
         '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_POLICY_VERSION_MINIMUM=3.5')
-    run('cmake', '--build', work, '--config', 'Release', '--target', 'memory-c', 'xdelta3',
+    run('cmake', '--build', work, '--config', 'Release', '--target', 'memory-c',
         '--parallel', '2')
     # The locked library runner expects the pinned Lotlab checkout as its sibling.
     shutil.copytree(ROOT/'benchmarks/library/rust', work/'rust',
@@ -66,6 +66,9 @@ def references(work, cache):
     run('cargo', 'build', '--manifest-path', work/'rust/Cargo.toml', '--release', '--locked', '-j2')
     exe = 'memory-rust' + EXE
     shutil.copy2(work/'rust/target/release'/exe, work/'bin'/exe)
+    run('cargo', 'build', '--manifest-path', work/'lotlab/Cargo.toml', '--release', '--locked',
+        '--bin', 'xdelta', '--target-dir', work/'rust/target', '-j2')
+    shutil.copy2(work/'rust/target/release'/('xdelta'+EXE), work/'bin'/('xdelta'+EXE))
 
 
 def fixtures(work, cache):
@@ -86,6 +89,9 @@ def fixtures(work, cache):
         validate(folder, expected)
         with (folder/'checked').open('wb') as out:
             checked_patch(folder, out.write)
+        (folder/'xdelta').unlink(missing_ok=True)
+        subprocess.run([compare.XDELTA, '-e', '-D', '-S', 'none', '-s', 'source', 'target',
+                        'xdelta'], cwd=folder, check=True, timeout=180)
         print('Verified', name, flush=True)
 
 
