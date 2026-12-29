@@ -61,8 +61,8 @@ const APP: &[u8] = b"\xd6\xc3\xc4\0\x04";
 #[test]
 fn smoke_precedence() {
     #[rustfmt::skip]
-    let cases: &[(&[u8], &[u8], usize, &str)] = &[
-        (APP, &[0x90, 128, 128, 128], 0, "TruncatedVarint"),
+    let cases = [
+        (APP, &[0x90, 128, 128, 128][..], 0, "TruncatedVarint"),
         (APP, &[0x90, 128, 128, 128, 0], 0, "IntegerOverflow"),
         (APP, &[2, 0], 0, "Truncated"),
         (APP, &[0], 0, "InvalidWindowBounds"),
@@ -78,7 +78,7 @@ fn smoke_precedence() {
         (HEADER, &[4, 10, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 15], 0, "InvalidWindowBounds"),
         (HEADER, &[4, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15], 0, "ChecksumMismatch"),
     ];
-    for &(header, tail, cap, error) in cases {
+    for (header, tail, cap, error) in cases {
         check(
             &format!("{tail:?}"),
             &[],
@@ -233,9 +233,9 @@ fn seeded_windows() {
 #[ignore = "requires Python 3 and the repository's independent v02 oracle"]
 fn python_parity() {
     let (seed, count) = settings();
-    let mut command = Command::new("python3");
+    let mut command = Command::new(if cfg!(windows) { "python" } else { "python3" });
     command
-        .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/check-parity.py"))
+        .arg(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("check-parity.py"))
         .arg("--seed")
         .arg(seed.to_string())
         .arg("--cases")

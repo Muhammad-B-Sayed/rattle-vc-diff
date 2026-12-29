@@ -38,7 +38,7 @@ jobs:
           rustup default stable
           rustc -vV
           python -c 'import platform; print(platform.platform(), platform.machine())'
-          python native/generate.py --check
+          python native/generate.py --source-root . --check
           python native/schedule.py --check
       - name: Build and test optimized code
         run: |
