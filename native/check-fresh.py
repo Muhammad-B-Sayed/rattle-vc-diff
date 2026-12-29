@@ -16,7 +16,7 @@ from oracle.run_diff import decode_vcdiff, VcdiffError, tool_env, TIMEOUT
 
 def check(args, work):
     counts = Counter()
-    src, delta, out = [work/item for item in ('source', 'update.vcdiff', 'out')]
+    src, delta, out = [work/item for item in ('source', 'patch', 'output')]
     for name, source, patch, want, limit in parity['trials'](args.seed, args.cases):
         try:
             expected, _ = decode_vcdiff(source, patch, profile='v02', capacity=limit)
