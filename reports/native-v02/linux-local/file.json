@@ -7,9 +7,9 @@
   ],
   "mode": "file",
   "pages": "off",
-  "rounds": 4,
+  "rounds": 6,
   "binaries": {
-    "native": "968f0f6e2e0c32aa1679d57868a0b9ac75d5a171520fa49e0cd325dd53522cc1",
+    "native": "18b4e74636ceea61e534ffe9de1564eb904796a087d310b3e95923cb2bec883b",
     "rattle": "1cb53bfb1a158d1b63a73868aed0868f04ee74e87f7566f3ef783797a3ad99aa"
   },
   "cases": [

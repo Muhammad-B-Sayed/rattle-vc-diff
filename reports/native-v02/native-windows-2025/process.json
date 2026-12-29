@@ -7,9 +7,9 @@
   "pages": null,
   "rounds": 9,
   "binaries": {
-    "native": "b20de883e70392cf1a8d7a5d23bdb4de608cfd191e26db8fe5ae18788ea550ab",
-    "xdelta3": "c9340fc538b337ca3cfc77d4c0148b0f6e835ea7ee34360909373a5759a0e589",
-    "lotlab": "67288c680d6d6433f2202492cb6bca9965a221611568076ce5a57f710bd2f558"
+    "native": "706d3f0f5217f5519a4023aed8a4573fe0e8a39dd7ffd19a7fb1f0033788d655",
+    "xdelta3": "e20051c02e6f9ff0560d47d82bcf437f16e40b3413a4601e64062eabd9b966af",
+    "lotlab": "da41367424edecc9f45c5e6b793241e94a7ae1e802b012556fa6e7d059b47926"
   },
   "cases": [
     "inputs/small",

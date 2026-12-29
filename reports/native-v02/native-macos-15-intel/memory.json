@@ -7,7 +7,7 @@
   "pages": null,
   "rounds": 4,
   "binaries": {
-    "native": "bf93af09ad2e0cd92deb3eaddf4a4f927a1fc5d9719302f28225f04acacd08ce",
+    "native": "77e6d5e5d119e091ff460f01d3b00dd08b9725e2482e2265fc67899bf812ff2c",
     "xdelta3": "36dd306692dd687a2ee19dcf9a9723e887b308d81dfa5d3f0f74566773d3e786",
     "open-vcdiff": "36dd306692dd687a2ee19dcf9a9723e887b308d81dfa5d3f0f74566773d3e786",
     "lotlab": "e1da98bfd0b8d8a8dfcbaacd145969106ee8d31b022b5e30d9af50060bd7819d",

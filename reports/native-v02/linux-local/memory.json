@@ -7,9 +7,9 @@
   ],
   "mode": "memory",
   "pages": null,
-  "rounds": 4,
+  "rounds": 6,
   "binaries": {
-    "native": "aacb8af233ca8a18c8156a531e288a8b939214785c517f1278fde2a10e44d286",
+    "native": "80ed5038a47611fa92940c62e7954002444ce756338f7b786d1ed379258c4083",
     "rattle": "d6f7ceb90a2f926a300c01da12d5f9bc6e7a167ae16c326954a7467d2a88928d"
   },
   "cases": [

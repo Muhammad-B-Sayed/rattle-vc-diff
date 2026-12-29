@@ -1,8 +1,8 @@
 # Native 0.2 preview measurements
 
-The Rust port had the lowest geometric mean time of the programs in each desktop comparison. Individual results varied. On Windows, the plain file test against Lotlab split 10 wins each. A lead across this set does not establish a universal ranking.
+The Rust port had the lowest geometric mean time of the programs in each desktop comparison. Individual results varied. On Windows, the native program won 12 of 20 plain file tests against Lotlab. A lead across this set does not establish a universal ranking.
 
-[GitHub Actions run](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/actions/runs/52426674339) on [df3aaff](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/commit/df3aaff21f50c9be42ba67156d0fe849fecda062) used Rust 1.101.0. Each runner compiled the Rust translation and the comparison programs for its own architecture. No decoder ran under Rosetta or WSL. The [desktop executable hashes](../../native/verified.sha256) identify the actual programs timed in the process tests. The [archive hashes](packages.sha256) cover the binaries, example, instructions and license notices together.
+[GitHub Actions run](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/actions/runs/52430810132) on [e5fe239](https://github.com/Muhammad-B-Sayed/rattle-vc-diff/commit/e5fe239fb857bd0560c7e2d5b41d281da68dad1b) used Rust 1.101.0. Each runner compiled the Rust translation and the comparison programs for its own architecture. No decoder ran under Rosetta or WSL. The [desktop executable hashes](../../native/verified.sha256) identify the actual programs timed in the process tests. The [archive hashes](packages.sha256) cover the binaries, example, instructions and license notices together.
 
 ## File updates
 
@@ -10,9 +10,9 @@ Each cell gives the rival's median time divided by the native Rust program's med
 
 | Runner | Plain vs xdelta3 | Plain vs Lotlab | Checked vs xdelta3 | Checked vs Lotlab |
 | --- | ---: | ---: | ---: | ---: |
-| [Apple silicon](native-macos-15/verified.csv) | 1.30×, 18/20 | 1.23×, 18/20 | 1.53×, 20/20 | 1.47×, 19/20 |
-| [Intel Mac](native-macos-15-intel/verified.csv) | 1.39×, 20/20 | 1.37×, 19/20 | 1.29×, 20/20 | 1.27×, 20/20 |
-| [Windows x64](native-windows-2025/verified.csv) | 1.29×, 20/20 | 1.07×, 10/20 | 1.36×, 20/20 | 1.13×, 19/20 |
+| [Apple silicon](native-macos-15/verified.csv) | 1.24×, 16/20 | 1.13×, 17/20 | 1.51×, 20/20 | 1.46×, 20/20 |
+| [Intel Mac](native-macos-15-intel/verified.csv) | 1.32×, 18/20 | 1.33×, 19/20 | 1.29×, 19/20 | 1.27×, 20/20 |
+| [Windows x64](native-windows-2025/verified.csv) | 1.27×, 20/20 | 1.08×, 12/20 | 1.37×, 20/20 | 1.15×, 19/20 |
 
 The [runner](../../native/measure.py) timed nine complete launches per case and format after one warmup. Each launch started with a fresh output path. The clock included Python process launch, pipe handling, decoding and file writes. It stopped before the output hash check and did not force data to persistent storage. Startup and host activity have a large effect on small patches.
 
@@ -22,9 +22,9 @@ These ratios cover the same 20 plain patches. Each program decoded from memory w
 
 | Runner | xdelta3 | Google open-vcdiff | Lotlab rxdelta | Oxidelta |
 | --- | ---: | ---: | ---: | ---: |
-| Apple silicon | 3.47×, 20/20 | 4.30×, 20/20 | 3.72×, 20/20 | 3.77×, 20/20 |
-| Intel Mac | 2.21×, 20/20 | 3.01×, 20/20 | 2.67×, 20/20 | 2.88×, 17/20 |
-| Windows x64 | 5.11×, 20/20 | 6.03×, 20/20 | 4.94×, 20/20 | 5.41×, 20/20 |
+| Apple silicon | 3.56×, 20/20 | 4.52×, 20/20 | 3.71×, 20/20 | 3.85×, 20/20 |
+| Intel Mac | 2.23×, 20/20 | 2.98×, 20/20 | 2.65×, 20/20 | 2.65×, 16/20 |
+| Windows x64 | 5.16×, 20/20 | 6.08×, 20/20 | 4.98×, 20/20 | 5.55×, 20/20 |
 
 The checked format adds an Adler-32 checksum to every window without changing instructions or literals. A negative control flips one checksum bit. A decoder that accepts the damaged patch or rejects the valid one has no speed result for that case. Google open-vcdiff rejected the checked format. The CSVs list all measured checked results separately.
 
@@ -32,15 +32,15 @@ The [workflow](../../.github/workflows/native.yml) pins Lotlab rxdelta 0.2.2. Th
 
 ## Linux comparison
 
-The [Ubuntu file comparison](native-ubuntu-24.04/verified.csv) used a separate statically linked x86-64-v3 Rust executable against the published Linux 0.2.0 Rattle executable. The original time-one timer measured ten launches per case with transparent huge pages disabled. Rust averaged 1.21× on plain patches and 1.03× with checksums, with 14 and 10 wins respectively. The portable Linux build has a separate hash in process.json.
+The [Ubuntu file comparison](native-ubuntu-24.04/verified.csv) used a separate statically linked x86-64-v3 Rust executable against the published Linux 0.2.0 Rattle executable. The original time-one timer measured ten launches per case with transparent huge pages disabled. Rust averaged 1.34× on plain patches and 1.08× with checksums, with 14 and 12 wins respectively. The portable Linux build has a separate hash in process.json.
 
 The earlier Mac Linux run recorded correctness only. The Windows runner used different hardware from the previous WSL2 tests. Neither comparison measures a same-machine change from virtualized Linux.
 
 ### Same machine, one CPU
 
-On a Ryzen 9 8945HS running Linux, the Rust executable averaged 1.035× Rattle's speed on plain files and 1.052× on checked files. The Rust library reached 96.76% and 95.89% of the corresponding Rattle library speeds. The [per-input measurements](linux-local/verified.csv) include individual losses. In the slowest plain memory case the Rust port reached 70% of the Rattle speed.
+On a Ryzen 9 8945HS running Linux, the Rust executable averaged 1.026× Rattle's speed on plain files and 1.070× on checked files. The Rust library reached 99.17% and 106.84% of the corresponding Rattle library speeds. The [per-input measurements](linux-local/verified.csv) include individual losses. In the slowest plain memory case the Rust port reached 73% of the Rattle speed.
 
-Both processes ran on CPU 2. File measurements used the published scalar Rattle executable, the original time-one timer, a fresh output on tmpfs and transparent huge pages disabled. Library measurements used the Rattle scalar adapter from the release study and the same warmup and output comparison as the desktop adapters. Both series rotated the starting program over four rounds. The local Rust build used x86-64-v3, static linkage, full link-time optimization, abort on panic and overflow checks enabled. The desktop binaries use portable CPU settings.
+Both processes ran on CPU 2. File measurements used the published scalar Rattle executable, the original time-one timer, a fresh output on tmpfs and transparent huge pages disabled. Library measurements used the Rattle scalar adapter from the release study and the same warmup and output comparison as the desktop adapters. Both series rotated the starting program over six rounds. The local Rust build used x86-64-v3, static linkage, full link-time optimization, abort on panic and overflow checks enabled. On this Ryzen the default Rust checksum uses AVX-512 VNNI after a runtime check. The default Rattle build uses AVX2 for checksums. Both use the same doubling strategy for overlapping copies. The desktop binaries use portable CPU settings.
 
 ## Verification and replay
 

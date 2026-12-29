@@ -1,7 +1,7 @@
 {
   "host": "Linux",
   "arch": "x86_64",
-  "kernel": "7.0.0-1020-azure",
+  "kernel": "7.0.0-1018-aws",
   "affinity": [
     0,
     1,
@@ -12,7 +12,7 @@
   "pages": null,
   "rounds": 9,
   "binaries": {
-    "native": "aa3941782f5d519b10b525da960e22b3be52322a1d11e7f4f261860230e3a253",
+    "native": "7c80586ba8726e447a95b62c6a020ff3889e3dcdc67169da9f21a5f7b4f802fe",
     "xdelta3": "262559242ce9b624d24d279f4dbdc66bdd92777d7ec37ed09584c9cffaa1085f",
     "lotlab": "e62c42234f36174dae475b1777b16965b03316814d5d07bed1ff387f6f9e6077"
   },

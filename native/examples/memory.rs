@@ -29,7 +29,7 @@ fn run() -> io::Result<u8> {
     let expected = fs::read(target)?;
     let mut bytes = vec![0; expected.len()];
     for i in 0..rounds {
-        bytes.as_mut_slice().fill(if i % 2 == 0 { 165 } else { 90 });
+        bytes.fill(if i % 2 == 0 { 165 } else { 90 });
         let start = Instant::now();
         let result =
             rattle_vcdiff_native::decode(source.as_slice(), patch.as_slice(), bytes.as_mut_slice());
@@ -47,8 +47,5 @@ fn run() -> io::Result<u8> {
 }
 
 fn main() -> std::process::ExitCode {
-    std::process::ExitCode::from(match run() {
-        Ok(status) => status,
-        Err(_) => 3,
-    })
+    std::process::ExitCode::from(run().unwrap_or(3))
 }

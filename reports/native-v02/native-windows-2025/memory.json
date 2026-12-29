@@ -7,11 +7,11 @@
   "pages": null,
   "rounds": 4,
   "binaries": {
-    "native": "4fdea1251306e9da0188564b65c5eb430694ddd029e717c771f52b9759eb2b85",
-    "xdelta3": "cd06cf9baa5827036223379c775afc0254cd60a75b4b6086e5fc124c29fcaf1e",
-    "open-vcdiff": "cd06cf9baa5827036223379c775afc0254cd60a75b4b6086e5fc124c29fcaf1e",
-    "lotlab": "cdb24c148c1bdc1eaa5c93f3a120002695cb7f71f8f711cc318e5008846fdf08",
-    "oxidelta": "cdb24c148c1bdc1eaa5c93f3a120002695cb7f71f8f711cc318e5008846fdf08"
+    "native": "af361dde5a85281524e3d6034c14103127de718ae5e9cf52e1d80c194a095c1e",
+    "xdelta3": "62a1e5d71b6cec0cc286ddb07c1754fc61186bf101751bf5c04d504c567cdd27",
+    "open-vcdiff": "62a1e5d71b6cec0cc286ddb07c1754fc61186bf101751bf5c04d504c567cdd27",
+    "lotlab": "8673c6f0619a3e263548573b5bc51589dcd1419cc2b0693eb3657885b185e3cb",
+    "oxidelta": "8673c6f0619a3e263548573b5bc51589dcd1419cc2b0693eb3657885b185e3cb"
   },
   "cases": [
     "inputs/small",
